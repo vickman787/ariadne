@@ -1,0 +1,27 @@
+# Append to the existing Caddyfile running in the shared Caddy
+# container on this VPS. Milestone 7 adds a web app and this block
+# starts serving it; for milestone 4 the crawler has no HTTP surface,
+# so this file is just documentation.
+#
+# Preconditions:
+#   - The existing Caddy container is on network `ariadne_private`
+#     (add `ariadne_private` to its external networks list and declare
+#     the external network in its Compose file).
+#   - DNS for ariadne.<your-domain> points to this VPS.
+#
+# When M7 lands the web app will listen on port 4175 inside the
+# container; swap in that upstream below.
+
+ariadne.<your-domain> {
+    encode zstd gzip
+    # M7 upstream; will be a sibling service on ariadne_private.
+    # reverse_proxy ariadne-web:4175
+
+    # M4-only placeholder: serve the on-disk healthz straight from
+    # /opt/ariadne/data so the operator can see "ok block=..." over
+    # HTTPS without installing another binary.
+    root * /srv/ariadne
+    file_server
+    @healthz path /healthz
+    rewrite @healthz /healthz
+}

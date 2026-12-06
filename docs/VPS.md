@@ -1,40 +1,35 @@
-# VPS setup
+# VPS setup (Ubuntu 24.04 ARM64, Docker, shared Caddy)
+
+This document targets the same VPS the Styx project runs on: Ubuntu
+24.04 ARM64, Docker + Compose installed, a single Caddy container
+owning ports 80/443. Ariadne joins that host as another containerised
+app — isolated private network, no shared ports with Janus or Styx.
 
 Ariadne's on-chain realm needs no server to render — `gnoweb` on the
-public gnoland node already does that. The VPS is for the off-chain
-pieces:
+public gnoland node does that. The VPS is for the off-chain pieces:
 
-1. **Crawler on a 10-minute timer** (milestone 4). Reads the chain,
-   pushes Upserts into the realm with the indexer key.
-2. **Static web app** (milestone 7) served by Caddy with automatic
-   HTTPS.
+1. **Crawler on a 10-minute interval** (this milestone). Reads the
+   chain, pushes Upserts into the realm with the indexer key. Runs as
+   one long-lived container; the 10-minute cadence is an internal
+   loop, not a cron.
+2. **Static web app** (milestone 7) added as a sibling service on the
+   same private network, proxied by the existing Caddy.
 3. **Alert bot** (milestone 6, optional).
 
-This document covers (1). Steps (2) and (3) are added in their own
-milestones.
-
-## Assumptions
-
-- VPS runs **Ubuntu 22.04 or 24.04**, 1 vCPU / 1 GiB RAM / 10 GiB disk
-  is enough. Any Debian-family distro should work; adjust the apt
-  commands otherwise.
-- You can SSH in as a sudo-capable user.
-- The realm is already deployed on the target chain (section "Deploy"
-  of `README.md`), and you have the deployer address.
-- You have no domain yet, or you have one but DNS is not set up. Caddy
-  configuration lands in milestone 7.
+This document covers (1).
 
 ## Trust boundary
 
-The crawler is the **only** writer to the Ariadne realm. Its private
-key lives on the VPS and nowhere else. The crawler's address must be
-set on the realm with `SetIndexer` from the deployer key; until that
-call lands, the crawler cannot write anything, which fails safe.
+The crawler is the **only writer** to the Ariadne realm. Its private
+key lives at `/opt/ariadne/private/.gnokey/keys.db` (owned by the
+container's UID 1000, mode 600) and nowhere else. Until the deployer
+calls `SetIndexer` with this key's address, the realm refuses every
+Upsert — that is the chain-side kill switch, not a Docker setting.
 
 The indexer key has **no funds and no powers beyond `Upsert` and
-`SetSyncedBlock`** on the Ariadne realm. Losing it costs you the
-ability to crawl until a new `SetIndexer` runs; it does not drain
-anything.
+`SetSyncedBlock`** on the Ariadne realm. Losing it costs you nothing
+beyond the ability to crawl until the deployer swaps `SetIndexer` to a
+new address.
 
 Never paste the indexer key's mnemonic into chat with Claude or any
 other assistant.
@@ -45,107 +40,130 @@ other assistant.
 
 ```
 ssh you@vps
-git clone https://github.com/<you>/ariadne /tmp/ariadne
-sudo bash /tmp/ariadne/scripts/vps-setup.sh
+git clone <your-fork-of-ariadne> ~/ariadne
+cd ~/ariadne
+sudo bash scripts/vps-setup.sh
 ```
 
-The script:
-
-- installs Go and build tooling from apt;
-- clones the gno repo into `~ariadne/src/gno` and builds `gno`,
-  `gnokey`, `gnoland`, `gnoweb`, `gnodev` into `~ariadne/go/bin`;
-- copies the Ariadne repo into `/opt/ariadne/src`, builds the crawler
-  into `/opt/ariadne/bin/ariadne-crawler`;
-- creates `/var/lib/ariadne` for the state file;
-- installs the systemd service and timer under
-  `/etc/systemd/system/`.
-
-It does NOT touch any key or broadcast any transaction.
-
-### 2. Create the indexer key
+That creates:
 
 ```
-sudo -iu ariadne gnokey add ariadne-indexer
+/opt/ariadne/
+  data/            owned 1000:1000, 0755 — state.json, healthz
+  private/         owned you:you, 0700
+    env            copied from deploy/vps/env.example, mode 0600
+    .gnokey/       owned 1000:1000, 0700 — keys.db goes here
+  releases/        future builds
+```
+
+No key is created yet and no container is started. Docker is **not**
+installed by this script — Styx's preparation notes record that the
+host already has it; if that changes, install it the way that host
+expects (apt / snap / Docker's convenience script).
+
+### 2. Build the image
+
+```
+docker compose -f deploy/vps/compose.yaml build
+```
+
+The Dockerfile is a multi-stage Go build (alpine → scratch-style
+alpine runtime) that produces two static binaries: the Ariadne crawler
+and a fresh `gnokey` from the gnolang/gno repo. The crawler shells out
+to `gnokey` to sign Upsert transactions; keeping the binary inside the
+image means operators never install Go on the host.
+
+### 3. Create the indexer key inside the bind-mounted gnokey home
+
+```
+docker run --rm -it \
+  -v /opt/ariadne/private/.gnokey:/home/ariadne/.gnokey \
+  --entrypoint gnokey \
+  ariadne-crawler:latest \
+  add ariadne-indexer
 ```
 
 `gnokey` asks for a password and prints a 24-word mnemonic. Write the
-mnemonic down offline; this is the only copy that exists on paper. The
-on-disk copy lives at `~ariadne/.gnokey/keys.db` (mode 0600).
+mnemonic down offline. The on-disk copy lives inside the bind mount at
+`/opt/ariadne/private/.gnokey/keys.db` (mode 600, UID 1000).
 
-### 3. Fund the indexer key
+### 4. Fund the indexer key
 
-Get its address from
+Get its address:
 
 ```
-sudo -iu ariadne gnokey list
+docker run --rm \
+  -v /opt/ariadne/private/.gnokey:/home/ariadne/.gnokey \
+  --entrypoint gnokey ariadne-crawler:latest \
+  list
 ```
 
-Paste that address into <https://faucet.gno.land> (choose the chain
-you deployed to — Onyx for the hackathon). Wait until `gnokey query
-auth/accounts/<addr>` shows a non-zero balance.
+Paste that address into <https://faucet.gno.land> (choose Onyx for the
+hackathon).
 
-### 4. Tell the realm who the indexer is
+### 5. Tell the realm who the indexer is
 
 From the deployer machine (not the VPS), call `SetIndexer`:
 
 ```
 gnokey maketx call \
-	-pkgpath "gno.land/r/<deployer-address>/ariadne" \
-	-func SetIndexer \
-	-args "<indexer-address-from-step-3>" \
-	-gas-fee 1000000ugnot -gas-wanted 5000000 \
-	-chainid onyx-1 -remote https://rpc.gno.land:443 \
-	-broadcast -send "" ariadne-dev
+    -pkgpath "gno.land/r/<deployer-address>/ariadne" \
+    -func SetIndexer \
+    -args "<indexer-address-from-step-4>" \
+    -gas-fee 1000000ugnot -gas-wanted 5000000 \
+    -chainid onyx-1 -remote https://rpc.gno.land:443 \
+    -broadcast -send "" ariadne-dev
 ```
 
 Until this lands, the crawler's calls panic with `ariadne: not
 indexer` — that is the realm refusing writes, as intended.
 
-### 5. Fill the env file
+### 6. Fill the env file
 
 ```
-sudo nano /etc/ariadne/env
+sudoedit /opt/ariadne/private/env
 ```
 
-Set `ARIADNE_REALM` to the realm you deployed, and `ARIADNE_KEY_PASS`
-to the password you chose in step 2. Save. The file mode stays 0640,
-owned `root:ariadne`.
+Set `ARIADNE_REALM` to the realm you deployed and `ARIADNE_KEY_PASS`
+to the password from step 3. Permissions stay 0600, owned by the
+operator user (not root, not UID 1000; Compose reads the env file on
+the host before handing values to the container).
 
-### 6. Enable the timer
-
-```
-sudo systemctl enable --now ariadne-crawler.timer
-sudo systemctl list-timers ariadne-crawler.timer
-```
-
-Watch the first run:
+### 7. Start the crawler
 
 ```
-journalctl -u ariadne-crawler -f
+docker compose -f deploy/vps/compose.yaml up -d
+docker logs -f ariadne-crawler
 ```
 
-The service is a `oneshot` — each firing is its own run; the timer
-schedules the next. First run happens 2 minutes after boot or
-`--now`; steady-state is every 10 minutes.
+The container keeps itself alive via `-interval=10m`. Each sync:
+`vm/qpaths` → `vm/qfile` → parse → `gnokey maketx call Upsert` per
+changed package → `SetSyncedBlock` → write `/opt/ariadne/data/healthz`.
 
-### 7. (Optional) healthz
+### 8. Healthz
 
-The service writes `state.json` to `/var/lib/ariadne/state.json`. Its
-`lastSyncedBlock` is an easy readiness signal. A plain nginx or Caddy
-site can serve that file as `/healthz` once the web app arrives in
-milestone 7; for now, `cat /var/lib/ariadne/state.json | jq
-.lastSyncedBlock` on the VPS works for a manual check.
+```
+cat /opt/ariadne/data/healthz
+# ok block=1452903 submitted=3 skipped=118
+```
+
+When milestone 7 lands, the shared Caddy container will reverse-proxy
+`ariadne.<your-domain>` into the `ariadne_private` network and surface
+this file as `/healthz` over HTTPS (see
+`deploy/vps/Caddyfile.snippet`). For milestone 4 the file is read
+directly on the host.
 
 ## Troubleshooting
 
-- **Crawler panics with `ariadne: not indexer`** — step 4 wasn't run,
-  or the address in `/etc/ariadne/env` doesn't match what you set.
-- **`gnokey` prompts for password despite `-key-pass`** — some gnokey
-  versions still ignore the flag for mnemonic unlock; fall back to
-  piping the password on stdin (the systemd unit does this for you via
-  `ARIADNE_KEY_PASS`).
-- **Timer runs but nothing lands on chain** — check gas (`-gas-fee`
-  and `-gas-wanted` in the env file); Onyx occasionally bumps the
-  minimum.
-- **Service wrote the state but you want a fresh crawl** — delete
-  `/var/lib/ariadne/state.json` and restart the timer.
+- **`ariadne: not indexer`** — step 5 wasn't run, or `ARIADNE_REALM`
+  points at the wrong deployer address.
+- **Container exits immediately** — `docker logs ariadne-crawler`
+  shows the missing env var; Compose's `${VAR:?...}` form fails fast
+  if the env file is incomplete.
+- **Container up but no on-chain writes** — check `-gas-fee` /
+  `-gas-wanted`; Onyx occasionally bumps the minimum.
+- **Need a fresh crawl** — stop the container, `rm
+  /opt/ariadne/data/state.json`, start it again.
+- **Operator UID is not 1000** — `vps-setup.sh` detects that and
+  re-chowns the bind mounts to 1000:1000 so the container can write;
+  the operator still owns the env file at the host level.

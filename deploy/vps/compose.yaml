@@ -1,0 +1,56 @@
+# Ariadne VPS Compose file, modelled on Styx's VPS layout:
+#   /opt/ariadne/data      — writable state (state.json, healthz)
+#   /opt/ariadne/private   — gnokey home + env file (0700, owner only)
+#
+# The existing Janus/Caddy container already owns 80/443 on this host,
+# so this stack exposes no public port. If/when Ariadne has a web app
+# (milestone 7), Caddy will reverse-proxy into the private network to
+# that app's loopback port. The crawler by itself has no HTTP service
+# — the operator reads /opt/ariadne/data/healthz directly for now.
+
+services:
+  ariadne-crawler:
+    image: ariadne-crawler:latest
+    container_name: ariadne-crawler
+    build:
+      context: ../../          # repo root — so crawler/* is in-context
+      dockerfile: deploy/vps/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    user: "1000:1000"
+    networks:
+      - ariadne_private
+    env_file:
+      - /opt/ariadne/private/env
+    environment:
+      HOME: /home/ariadne
+    volumes:
+      - /opt/ariadne/data:/var/lib/ariadne:rw
+      - /opt/ariadne/private/.gnokey:/home/ariadne/.gnokey:rw
+    tmpfs:
+      - /tmp:size=16m
+    command:
+      - -remote=${ARIADNE_REMOTE:?set ARIADNE_REMOTE in env}
+      - -chain-id=${ARIADNE_CHAIN_ID:?set ARIADNE_CHAIN_ID in env}
+      - -realm=${ARIADNE_REALM:?set ARIADNE_REALM in env}
+      - -key=${ARIADNE_KEY_NAME:-ariadne-indexer}
+      - -key-pass=${ARIADNE_KEY_PASS:?set ARIADNE_KEY_PASS in env}
+      - -prefix=${ARIADNE_PREFIX:-gno.land/}
+      - -state=/var/lib/ariadne/state.json
+      - -healthz=/var/lib/ariadne/healthz
+      - -interval=10m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    # No-privilege hardening — matches Styx's container hygiene.
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  ariadne_private:
+    name: ariadne_private
+    driver: bridge

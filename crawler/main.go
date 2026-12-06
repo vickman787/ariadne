@@ -14,7 +14,9 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
 	"strings"
+	"time"
 )
 
 // Flags are documented in the -h output and in docs/DECISIONS.md.
@@ -31,12 +33,27 @@ var (
 	flagGasFee    = flag.String("gas-fee", "1000000ugnot", "fee per Upsert transaction")
 	flagGasWanted = flag.String("gas-wanted", "20000000", "gas-wanted per Upsert transaction")
 	flagLimit     = flag.Int("limit", 0, "stop after this many packages (0 = unlimited)")
+	flagInterval  = flag.Duration("interval", 0, "if > 0, keep running: sleep this long between syncs")
+	flagHealthz   = flag.String("healthz", "", "optional path to write a plaintext healthz file after each successful sync")
 )
 
 func main() {
 	flag.Parse()
-	if err := run(); err != nil {
-		log.Fatalf("ariadne-crawler: %v", err)
+	if *flagInterval <= 0 {
+		if err := run(); err != nil {
+			log.Fatalf("ariadne-crawler: %v", err)
+		}
+		return
+	}
+	// Long-lived mode (how the Docker service stays up). We log and
+	// swallow transient errors so a down RPC doesn't crash the container
+	// — systemd / Docker restart loops are a worse recovery than just
+	// waiting for the next tick.
+	for {
+		if err := run(); err != nil {
+			log.Printf("sync failed: %v", err)
+		}
+		time.Sleep(*flagInterval)
 	}
 }
 
@@ -131,6 +148,13 @@ func run() error {
 	log.Printf("submitted=%d skipped=%d state=%s", submitted, skipped, st.Path)
 	if dry != nil {
 		fmt.Fprint(os.Stdout, dry.String())
+	}
+	if *flagHealthz != "" {
+		if err := os.MkdirAll(filepath.Dir(*flagHealthz), 0o755); err == nil {
+			_ = os.WriteFile(*flagHealthz,
+				[]byte(fmt.Sprintf("ok block=%d submitted=%d skipped=%d\n", height, submitted, skipped)),
+				0o644)
+		}
 	}
 	return nil
 }
