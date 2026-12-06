@@ -20,12 +20,14 @@ if (-not (Get-Command gnokey -ErrorAction SilentlyContinue)) {
     Write-Error "gnokey not on PATH"
 }
 
-$list = gnokey list
+$list = @(gnokey list)
 $addr = $null
 for ($i = 0; $i -lt $list.Count; $i++) {
-    if ($list[$i] -match [regex]::Escape($Key)) {
+    $line = [string]$list[$i]
+    if ($line -match [regex]::Escape($Key)) {
         for ($j = $i; $j -lt [math]::Min($i + 3, $list.Count); $j++) {
-            if ($list[$j] -match '(g1[a-z0-9]{30,})') {
+            $scan = [string]$list[$j]
+            if ($scan -match '(g1[a-z0-9]{30,})') {
                 $addr = $Matches[1]
                 break
             }
