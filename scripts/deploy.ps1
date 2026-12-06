@@ -55,16 +55,19 @@ gno = "0.9"
 "@
 
 try {
-    gnokey maketx addpkg `
-        -pkgpath $realmPath `
-        -pkgdir $workDir `
-        -gas-fee $GasFee `
-        -gas-wanted $GasWant `
-        -chainid $ChainID `
-        -remote $Remote `
-        -broadcast `
-        -send '' `
+    $gnokeyArgs = @(
+        'maketx', 'addpkg',
+        '-pkgpath', $realmPath,
+        '-pkgdir', $workDir,
+        '-gas-fee', $GasFee,
+        '-gas-wanted', $GasWant,
+        '-chainid', $ChainID,
+        '-remote', $Remote,
+        '-broadcast',
+        '-send', '',
         $Key
+    )
+    & gnokey @gnokeyArgs
     if ($LASTEXITCODE -ne 0) { throw "gnokey addpkg failed" }
 } finally {
     Remove-Item -Recurse -Force $workDir -ErrorAction SilentlyContinue
