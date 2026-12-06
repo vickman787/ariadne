@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ariadne — Follow every import back to its root</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="label">Dependency index for gno.land</div>
+        <h1>Follow every import back to its root.</h1>
+        <p class="lead">Ariadne maps what each realm and package imports, who imports it, and when a newer version ships, so you can upgrade before something breaks.</p>
+        <form class="search-row" id="search">
+          <input class="input" id="q" placeholder="gno.land/p/nt/avl" autocomplete="off" />
+          <button class="btn" type="submit">Search</button>
+        </form>
+        <div class="chips-row">
+          <span class="try">Try</span>
+          <a class="chip" href="package.html?path=gno.land/p/nt/avl/v0">avl</a>
+          <a class="chip" href="package.html?path=gno.land/p/nt/grc20/v0">grc20</a>
+          <a class="chip" href="package.html?path=gno.land/p/moul/md/v0">markdown</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="stats" id="stats" aria-live="polite">
+        <div class="cell"><div class="label">Packages indexed</div><div class="value mono" id="s-pkgs">—</div></div>
+        <div class="cell"><div class="label">Import links</div><div class="value mono" id="s-links">—</div></div>
+        <div class="cell"><div class="label">Version families</div><div class="value mono" id="s-fam">—</div></div>
+        <div class="cell"><div class="label">Last synced</div><div class="value mono" id="s-block">—</div></div>
+      </div>
+
+      <div class="cards-2">
+        <section class="card">
+          <h2>New versions</h2>
+          <div id="nv"><span class="spinner"></span> <span class="muted">loading…</span></div>
+        </section>
+        <section class="card">
+          <h2>Most imported</h2>
+          <div id="mi"><span class="spinner"></span> <span class="muted">loading…</span></div>
+        </section>
+      </div>
+
+      <section class="cta" id="cli">
+        <div>
+          <h2>Check your realm before you deploy</h2>
+          <p class="muted" style="margin:0 0 4px">One command, exit code 1 if anything is behind.</p>
+        </div>
+        <div><code>$ ariadne check ./myrealm</code></div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <div class="container" style="display:flex;justify-content:space-between;width:100%">
+        <span>Reads public chain data from gno.land · Not affiliated with Gno.land</span>
+        <span><a href="https://github.com/">GitHub</a> · <a href="https://docs.gno.land">Docs</a></span>
+      </div>
+    </footer>
+  </main>
+
+  <script type="module">
+    import { qEvalJSON, renderHeader, fmtNumber, esc } from './app.js';
+
+    renderHeader('Explore');
+
+    document.getElementById('search').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = document.getElementById('q').value.trim();
+      if (v) location.href = `package.html?path=${encodeURIComponent(v)}`;
+    });
+
+    async function loadStats() {
+      const s = await qEvalJSON('Stats()');
+      if (!s) return;
+      document.getElementById('s-pkgs').textContent  = fmtNumber(s.packages);
+      document.getElementById('s-links').textContent = fmtNumber(s.links);
+      document.getElementById('s-fam').textContent   = fmtNumber(s.families);
+      document.getElementById('s-block').textContent = '#' + fmtNumber(s.lastSyncedBlock);
+    }
+
+    async function loadNewVersions() {
+      const rows = await qEvalJSON('NewVersions(10)') || [];
+      const el = document.getElementById('nv');
+      if (!rows.length) { el.innerHTML = '<p class="empty">Nothing yet.</p>'; return; }
+      el.innerHTML = `
+        <div class="table-wrap"><table>
+          <thead><tr><th>Family</th><th>From → To</th><th>Dependents</th><th>Block</th></tr></thead>
+          <tbody>${rows.map(r => `
+            <tr>
+              <td><a class="mono" href="package.html?path=${esc(r.family)}/v${r.to}">${esc(r.family)}</a></td>
+              <td><span class="mono muted">v${r.from}</span> → <span class="mono red">v${r.to}</span></td>
+              <td>${fmtNumber(r.dependents)}</td>
+              <td class="mono muted">#${fmtNumber(r.block)}</td>
+            </tr>`).join('')}
+          </tbody></table></div>`;
+    }
+
+    async function loadMostImported() {
+      const rows = await qEvalJSON('MostImported(10)') || [];
+      const el = document.getElementById('mi');
+      if (!rows.length) { el.innerHTML = '<p class="empty">Nothing yet.</p>'; return; }
+      const max = rows[0]?.count || 1;
+      el.innerHTML = `
+        <div class="table-wrap"><table>
+          <thead><tr><th>Package</th><th style="width:40%">Importers</th></tr></thead>
+          <tbody>${rows.map(r => `
+            <tr>
+              <td><a class="mono" href="package.html?path=${esc(r.path)}">${esc(r.path)}</a></td>
+              <td><span class="bar" style="--pct:${Math.max(6, (r.count/max)*100)}%" aria-hidden="true"></span>
+                  <span class="mono muted" style="margin-left:8px">${fmtNumber(r.count)}</span></td>
+            </tr>`).join('')}
+          </tbody></table></div>`;
+    }
+
+    Promise.all([
+      loadStats().catch(() => {}),
+      loadNewVersions().catch(() => {}),
+      loadMostImported().catch(() => {}),
+    ]);
+  </script>
+</body>
+</html>

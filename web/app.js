@@ -1,0 +1,159 @@
+// Shared RPC + helper layer for every page. Only runtime dependency
+// is Adena (injected by its browser extension on the window); all
+// data fetches go through the Tendermint JSON-RPC abci_query endpoint.
+import { RPC_ENDPOINT, REALM, CHAIN_ID } from './config.js';
+
+let reqId = 0;
+
+// rpc posts a JSON-RPC 2.0 request to the Tendermint endpoint. The
+// Tendermint proxy allows CORS; same-origin via the shared Caddy on
+// the VPS also works.
+async function rpc(method, params) {
+  reqId += 1;
+  const r = await fetch(RPC_ENDPOINT, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: reqId, method, params }),
+  });
+  if (!r.ok) throw new Error(`rpc http ${r.status}`);
+  const body = await r.json();
+  if (body.error) throw new Error(`rpc: ${body.error.message || body.error.code}`);
+  return body.result;
+}
+
+// abciQuery wraps rpc('abci_query', ...) for the vm/* reads.
+async function abciQuery(path, data) {
+  const hex = toHex(new TextEncoder().encode(data));
+  const r = await rpc('abci_query', { path, data: hex, height: '0', prove: false });
+  const resp = r.response || {};
+  if (resp.code && resp.code !== 0) throw new Error(`abci ${resp.code}: ${resp.log}`);
+  if (!resp.value) return '';
+  return new TextDecoder().decode(base64decode(resp.value));
+}
+
+// qEval returns the raw qeval envelope string; qEvalJSON parses it as
+// the JSON the Ariadne realm always emits.
+export async function qEval(expr) {
+  return abciQuery('vm/qeval', `${REALM}.${expr}`);
+}
+export async function qEvalJSON(expr) {
+  const raw = await qEval(expr);
+  return parseQEvalJSON(raw);
+}
+
+// qeval returns strings as the Go-literal envelope `("..." string)`.
+// Unwrap it and JSON-parse; if the inner body is "null" we return null.
+export function parseQEvalJSON(raw) {
+  if (!raw) return null;
+  let s = raw.trim();
+  s = s.replace(/^\(/, '').replace(/\s*string\)$/, '').trim();
+  if (s === 'null' || s === '"null"') return null;
+  // Now s is a Go-quoted string: "..." where inner JSON is escaped.
+  // JSON.parse handles the same escapes.
+  const inner = JSON.parse(s);
+  return JSON.parse(inner);
+}
+
+function toHex(bytes) {
+  return [...bytes].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+function base64decode(s) {
+  const bin = atob(s);
+  const u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return u;
+}
+
+// --- Adena wallet ---------------------------------------------------------
+
+export function hasAdena() {
+  return typeof window !== 'undefined' && !!window.adena;
+}
+
+export async function connectAdena() {
+  if (!hasAdena()) throw new Error('Adena wallet not detected');
+  const r = await window.adena.AddEstablish('Ariadne');
+  if (r.status !== 'success' && r.status !== 'already_connected') {
+    throw new Error(`Adena: ${r.message || r.status}`);
+  }
+  const acc = await window.adena.GetAccount();
+  if (acc.status !== 'success') throw new Error('Adena: no account');
+  return acc.data;
+}
+
+export async function callFunc(funcName, args) {
+  if (!hasAdena()) throw new Error('Adena wallet not detected');
+  const payload = {
+    messages: [{
+      type: '/vm.m_call',
+      value: {
+        caller: '',
+        send: '',
+        pkg_path: REALM,
+        func: funcName,
+        args,
+      },
+    }],
+    gasFee: 1000000,
+    gasWanted: 5000000,
+  };
+  const r = await window.adena.DoContract(payload);
+  if (r.status !== 'success') throw new Error(`Adena: ${r.message || r.status}`);
+  return r;
+}
+
+// --- misc helpers ---------------------------------------------------------
+
+export function shortAddr(a) {
+  if (!a) return '';
+  return a.length > 14 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a;
+}
+
+export function fmtNumber(n) {
+  return new Intl.NumberFormat('en-US').format(n);
+}
+
+export function esc(s) {
+  return String(s ?? '').replace(/[&<>"]/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+  }[c]));
+}
+
+export function getQueryParam(name) {
+  return new URLSearchParams(window.location.search).get(name);
+}
+
+export function renderHeader(active) {
+  const nav = [
+    ['Explore', 'index.html'],
+    ['Graph', 'graph.html'],
+    ['Watchlist', 'watchlist.html'],
+    ['CLI', 'index.html#cli'],
+  ];
+  const links = nav.map(([label, href]) =>
+    `<a href="${href}"${active === label ? ' class="active"' : ''}>${label}</a>`).join('');
+  const el = document.querySelector('header.site-header');
+  if (!el) return;
+  el.innerHTML = `
+    <div class="container">
+      <a class="brand" href="index.html">
+        <img src="assets/mark.svg" alt=""/>
+        Ariadne
+      </a>
+      <nav class="nav">${links}</nav>
+      <div class="header-right">
+        <span class="pill"><span class="dot"></span>${esc(CHAIN_ID)}</span>
+        <span id="wallet"><button class="btn secondary small" id="connect">Connect wallet</button></span>
+      </div>
+    </div>`;
+  const btn = document.getElementById('connect');
+  btn?.addEventListener('click', async () => {
+    try {
+      const acc = await connectAdena();
+      const w = document.getElementById('wallet');
+      w.innerHTML = `<span class="mono muted">${esc(shortAddr(acc.address))}</span>`;
+    } catch (e) {
+      alert(String(e.message || e));
+    }
+  });
+}

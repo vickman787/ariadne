@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Package · Ariadne</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header"></header>
+  <main class="container" style="padding-top:32px;">
+    <nav class="label" id="crumbs" aria-label="Breadcrumb">Explore</nav>
+    <h1 class="mono-head" id="title">…</h1>
+    <div id="meta" class="muted"></div>
+    <div id="notice"></div>
+
+    <div class="two-col" style="margin-top:24px;">
+      <div>
+        <section class="card">
+          <h2>Imports</h2>
+          <div id="imports"><span class="spinner"></span> <span class="muted">loading…</span></div>
+        </section>
+        <section class="card" style="margin-top:20px;">
+          <h2>Imported by</h2>
+          <div id="importedBy"><span class="spinner"></span> <span class="muted">loading…</span></div>
+        </section>
+      </div>
+      <aside>
+        <section class="card">
+          <h2>Version family</h2>
+          <div id="family"><span class="spinner"></span></div>
+        </section>
+        <section class="card" style="margin-top:20px;">
+          <h2>Followers</h2>
+          <div id="followersBox"><span class="spinner"></span></div>
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <button class="btn small" id="followBtn">Subscribe to updates</button>
+          </div>
+        </section>
+        <section class="card" style="margin-top:20px;">
+          <h2>Dependency graph</h2>
+          <p class="muted" style="margin:0 0 12px;font-size:13px;">
+            See how this package reaches the rest of the registry.
+          </p>
+          <a class="btn secondary small" id="graphBtn">Open graph →</a>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module">
+    import {
+      qEvalJSON, renderHeader, esc, fmtNumber, shortAddr, callFunc, getQueryParam,
+    } from './app.js';
+
+    renderHeader(null);
+
+    const path = getQueryParam('path') || '';
+    if (!path) {
+      document.getElementById('title').textContent = 'No path given';
+      throw new Error('no path');
+    }
+
+    document.getElementById('graphBtn').href = `graph.html?path=${encodeURIComponent(path)}`;
+
+    const crumbs = path.split('/').filter(Boolean);
+    document.getElementById('crumbs').innerHTML =
+      '<a href="index.html">Explore</a> / ' +
+      crumbs.map((c, i) => i === crumbs.length - 1
+        ? `<span>${esc(c)}</span>`
+        : `<span class="muted">${esc(c)}</span>`
+      ).join(' / ');
+    document.getElementById('title').textContent = path;
+
+    async function loadPackage() {
+      const p = await qEvalJSON(`GetPackage(${JSON.stringify(path)})`);
+      const meta = document.getElementById('meta');
+      if (!p) {
+        meta.innerHTML = '<p class="empty">The crawler has not yet seen this package.</p>';
+        return null;
+      }
+      const chips = [
+        `<span class="chip">${esc(p.kind)}</span>`,
+        p.version >= 0 ? `<span class="chip">v${p.version}</span>` : `<span class="chip">unversioned</span>`,
+      ];
+      meta.innerHTML = `
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0;">${chips.join('')}</div>
+        <div class="label" style="margin-top:4px;">
+          Deployer <span class="mono">${esc(shortAddr(p.deployer))}</span>
+          · Block <span class="mono">#${fmtNumber(p.block)}</span>
+          · Family <a class="mono" href="package.html?path=${esc(p.family)}">${esc(p.family)}</a>
+        </div>`;
+      return p;
+    }
+
+    async function loadFamily(pkg) {
+      const el = document.getElementById('family');
+      if (!pkg) { el.innerHTML = '<p class="empty">—</p>'; return null; }
+      const fam = await qEvalJSON(`GetFamily(${JSON.stringify(pkg.family)})`);
+      if (!fam) { el.innerHTML = '<p class="empty">Only this version seen.</p>'; return null; }
+      const versions = fam.versions.slice().reverse();
+      el.innerHTML = versions.map(v => {
+        const vpath = `${pkg.family}/v${v}`;
+        const latest = v === fam.latest ? ' <span class="chip danger">Latest</span>' : '';
+        const here = v === pkg.version ? ' <span class="chip">you are here</span>' : '';
+        return `<div><a class="mono" href="package.html?path=${esc(vpath)}">v${v}</a>${latest}${here}</div>`;
+      }).join('');
+
+      if (pkg.version >= 0 && fam.latest > pkg.version) {
+        document.getElementById('notice').innerHTML = `
+          <div class="notice-danger">
+            <strong>v${fam.latest}</strong> was published at block <span class="mono">#${fmtNumber(fam.latestBlock)}</span>.
+            <a href="check.html?path=${esc(path)}">See why →</a>
+          </div>`;
+      }
+      return fam;
+    }
+
+    async function loadImports(pkg) {
+      const el = document.getElementById('imports');
+      if (!pkg || !pkg.imports?.length) { el.innerHTML = '<p class="empty">No imports.</p>'; return; }
+      const rows = await Promise.all(pkg.imports.map(async (imp) => {
+        if (!imp.includes('.')) return { imp, status: '<span class="chip">stdlib</span>' };
+        const slash = imp.lastIndexOf('/');
+        let family = imp, ver = -1;
+        const seg = slash >= 0 ? imp.slice(slash + 1) : '';
+        if (/^v\d+$/.test(seg) && !(seg.length > 2 && seg[1] === '0')) {
+          family = imp.slice(0, slash);
+          ver = parseInt(seg.slice(1), 10);
+        }
+        const fam = await qEvalJSON(`GetFamily(${JSON.stringify(family)})`);
+        if (!fam || ver < 0) return { imp, status: '<span class="chip">unknown</span>' };
+        if (fam.latest > ver) return { imp, status: `<span class="chip danger">v${fam.latest} available</span>` };
+        return { imp, status: '<span class="chip ok">✓ Up to date</span>' };
+      }));
+      el.innerHTML = `
+        <div class="table-wrap"><table>
+          <thead><tr><th>Path</th><th>Status</th></tr></thead>
+          <tbody>${rows.map(r =>
+            `<tr><td><a class="mono" href="package.html?path=${esc(r.imp)}">${esc(r.imp)}</a></td><td>${r.status}</td></tr>`
+          ).join('')}</tbody>
+        </table></div>`;
+    }
+
+    async function loadImportedBy() {
+      const data = await qEvalJSON(`ImportedBy(${JSON.stringify(path)}, 0, 20)`);
+      const el = document.getElementById('importedBy');
+      if (!data || !data.items.length) { el.innerHTML = '<p class="empty">Nothing imports this yet.</p>'; return; }
+      el.innerHTML = `
+        <p class="muted" style="margin:0 0 12px;">${fmtNumber(data.total)} importers · showing first ${data.items.length}</p>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Importer</th></tr></thead>
+          <tbody>${data.items.map(p =>
+            `<tr><td><a class="mono" href="package.html?path=${esc(p)}">${esc(p)}</a></td></tr>`
+          ).join('')}</tbody></table></div>`;
+    }
+
+    async function loadFollowers(pkg) {
+      const el = document.getElementById('followersBox');
+      if (!pkg) { el.innerHTML = '<p class="empty">—</p>'; return; }
+      const data = await qEvalJSON(`Followers(${JSON.stringify(pkg.family)}, 0, 1)`);
+      el.innerHTML = `<p class="mono"><strong>${fmtNumber(data?.total || 0)}</strong> <span class="muted">following this family</span></p>`;
+    }
+
+    document.getElementById('followBtn').addEventListener('click', async () => {
+      const p = await qEvalJSON(`GetPackage(${JSON.stringify(path)})`);
+      if (!p) return alert('Not indexed yet.');
+      try {
+        await callFunc('Follow', [p.family]);
+        await loadFollowers(p);
+      } catch (e) {
+        alert(String(e.message || e));
+      }
+    });
+
+    (async () => {
+      const pkg = await loadPackage();
+      await loadFamily(pkg);
+      await loadImports(pkg);
+      await loadImportedBy();
+      await loadFollowers(pkg);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dependency graph · Ariadne</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header"></header>
+  <main class="container" style="padding-top:24px;">
+    <h1 class="inner">Dependency graph</h1>
+    <div class="graph-layout">
+      <aside class="card">
+        <label class="label" style="display:block;margin-bottom:4px;">Focus path</label>
+        <input class="input" id="focus" placeholder="gno.land/r/me/app/v1"/>
+        <button class="btn small" id="focusBtn" style="margin-top:8px;width:100%;">Load</button>
+
+        <label class="label" style="display:block;margin:16px 0 4px;">Direction</label>
+        <select id="dir" class="input" style="font-family:var(--font-body);">
+          <option value="both">Both</option>
+          <option value="imports">Imports</option>
+          <option value="used">Used by</option>
+        </select>
+
+        <label class="label" style="display:block;margin:16px 0 4px;">Depth</label>
+        <input class="input" id="depth" type="number" min="1" max="3" value="2" />
+
+        <label style="display:flex;gap:8px;margin-top:16px;font-size:14px;">
+          <input type="checkbox" id="highlight" checked /> Highlight outdated
+        </label>
+
+        <div style="margin-top:20px;">
+          <div class="label">Legend</div>
+          <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:13px;">
+            <div><span style="display:inline-block;width:10px;height:10px;background:var(--ink);border-radius:50%;"></span> focused node</div>
+            <div><span style="display:inline-block;width:10px;height:10px;background:var(--danger-bg);border:1px solid var(--accent);border-radius:50%;"></span> outdated</div>
+            <div><span style="display:inline-block;width:14px;height:2px;background:var(--accent);vertical-align:middle;"></span> traced path</div>
+          </div>
+        </div>
+      </aside>
+
+      <section class="graph-canvas" id="canvas"></section>
+
+      <aside class="card">
+        <div class="label">Selected</div>
+        <div class="mono" id="selPath" style="word-break:break-all;margin:4px 0 12px;">—</div>
+        <div id="selInfo" class="muted" style="font-size:13px;">Click a node to see details.</div>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module">
+    import { qEvalJSON, renderHeader, esc, getQueryParam } from './app.js';
+
+    renderHeader('Graph');
+
+    const url = new URL(location.href);
+    const initial = getQueryParam('path') || 'gno.land/p/nt/avl/v0';
+    document.getElementById('focus').value = initial;
+
+    async function draw(path) {
+      const depth = Math.max(1, Math.min(3, parseInt(document.getElementById('depth').value, 10) || 2));
+      const dir = document.getElementById('dir').value;
+      const highlight = document.getElementById('highlight').checked;
+
+      const canvas = document.getElementById('canvas');
+      canvas.innerHTML = '<p class="muted" style="padding:16px;"><span class="spinner"></span> loading…</p>';
+
+      const node = await qEvalJSON(`GetPackage(${JSON.stringify(path)})`);
+      if (!node) { canvas.innerHTML = '<p class="empty" style="padding:16px;">Not indexed.</p>'; return; }
+
+      // Gather imports (left column) and importers (right column) one hop.
+      // Depth is honoured only on the imports side for clarity; dependents
+      // over multiple hops explode visually.
+      const imports = dir === 'used' ? [] : (node.imports || []).slice(0, 10);
+      let importers = [];
+      if (dir !== 'imports') {
+        const page = await qEvalJSON(`ImportedBy(${JSON.stringify(path)}, 0, 10)`);
+        importers = page?.items || [];
+      }
+
+      // Look up each import's family to colour outdated ones.
+      const outdated = new Set();
+      await Promise.all(imports.map(async imp => {
+        if (!imp.includes('.')) return;
+        const slash = imp.lastIndexOf('/');
+        const seg = slash >= 0 ? imp.slice(slash + 1) : '';
+        if (!/^v\d+$/.test(seg)) return;
+        const ver = parseInt(seg.slice(1), 10);
+        const fam = await qEvalJSON(`GetFamily(${JSON.stringify(imp.slice(0, slash))})`);
+        if (fam && fam.latest > ver) outdated.add(imp);
+      }));
+
+      // Simple three-column layout. The focused node sits in the centre.
+      const colX = { imp: 120, mid: 420, dep: 720 };
+      const rowStep = 48;
+      const topPad = 40;
+      const maxRows = Math.max(imports.length, importers.length, 1);
+      const height = Math.max(400, topPad * 2 + maxRows * rowStep);
+      const width = 820;
+
+      const esc2 = s => esc(s);
+      const nodeSVG = (x, y, text, cls = '') => `
+        <g transform="translate(${x},${y})" data-path="${esc2(text)}" tabindex="0">
+          <rect x="-110" y="-16" rx="8" ry="8" width="220" height="32"
+                fill="${cls === 'outdated' ? 'var(--danger-bg)' : 'var(--surface)'}"
+                stroke="${cls === 'outdated' ? 'var(--accent)' : 'var(--input-border)'}"/>
+          <text x="0" y="5" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="var(--ink)">
+            ${esc2(text.length > 28 ? text.slice(0, 26) + '…' : text)}
+          </text>
+        </g>`;
+      const edge = (x1, y1, x2, y2, accent = false) => {
+        const mx = (x1 + x2) / 2;
+        return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"
+                  fill="none" stroke="${accent ? 'var(--accent)' : 'var(--input-border)'}"
+                  stroke-width="${accent ? 2.5 : 1.5}"/>`;
+      };
+
+      const parts = [];
+      parts.push(`<svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" role="img">`);
+
+      // edges
+      imports.forEach((imp, i) => {
+        const y = topPad + i * rowStep;
+        parts.push(edge(colX.imp + 110, y, colX.mid - 110, height / 2, highlight && outdated.has(imp)));
+      });
+      importers.forEach((imp, i) => {
+        const y = topPad + i * rowStep;
+        parts.push(edge(colX.mid + 110, height / 2, colX.dep - 110, y));
+      });
+
+      // nodes
+      imports.forEach((imp, i) => parts.push(nodeSVG(colX.imp, topPad + i * rowStep, imp, outdated.has(imp) ? 'outdated' : '')));
+      importers.forEach((imp, i) => parts.push(nodeSVG(colX.dep, topPad + i * rowStep, imp)));
+
+      // focused centre node, filled dark
+      parts.push(`
+        <g transform="translate(${colX.mid},${height / 2})">
+          <rect x="-150" y="-20" rx="10" ry="10" width="300" height="40" fill="var(--ink)"/>
+          <text x="0" y="6" text-anchor="middle" font-family="IBM Plex Mono" font-size="13" fill="#F4F4F2">
+            ${esc(path.length > 36 ? path.slice(0, 34) + '…' : path)}
+          </text>
+        </g>`);
+
+      // labels
+      parts.push(`
+        <text x="${colX.imp}" y="20" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="var(--muted)" letter-spacing="1.2">IMPORTS</text>
+        <text x="${colX.dep}" y="20" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="var(--muted)" letter-spacing="1.2">USED BY</text>
+      `);
+      parts.push('</svg>');
+      canvas.innerHTML = parts.join('');
+
+      canvas.querySelectorAll('g[data-path]').forEach(g => g.addEventListener('click', () => {
+        document.getElementById('selPath').textContent = g.dataset.path;
+        document.getElementById('selInfo').innerHTML = `
+          <a class="btn secondary small" href="package.html?path=${esc(g.dataset.path)}">Open package</a>`;
+      }));
+
+      void depth; // reserved for the multi-hop walk; one hop today keeps the page readable
+    }
+
+    document.getElementById('focusBtn').addEventListener('click', () => {
+      const v = document.getElementById('focus').value.trim();
+      if (v) draw(v);
+    });
+    ['dir', 'depth', 'highlight'].forEach(id => document.getElementById(id).addEventListener('change', () => {
+      const v = document.getElementById('focus').value.trim();
+      if (v) draw(v);
+    }));
+
+    draw(initial);
+  </script>
+</body>
+</html>

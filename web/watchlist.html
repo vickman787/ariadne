@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Watchlist · Ariadne</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header"></header>
+  <main class="container" style="padding-top:32px;">
+    <h1 class="inner">Watchlist</h1>
+    <p class="muted" style="max-width:640px;">Check a realm before you deploy and keep an eye on the version families you depend on.</p>
+
+    <div class="two-col" style="margin-top:24px;">
+      <div>
+        <section class="card">
+          <h2>Check a realm</h2>
+          <form class="search-row" id="checkForm">
+            <input class="input" id="checkPath" placeholder="gno.land/r/me/app/v1" />
+            <button class="btn" type="submit">Check</button>
+          </form>
+          <div id="checkResult"></div>
+        </section>
+        <section class="card" style="margin-top:20px;">
+          <h2>Following</h2>
+          <div id="followingBox"><p class="empty">Connect your wallet to see the families you follow.</p></div>
+        </section>
+      </div>
+      <aside>
+        <section class="card">
+          <h2>Alerts</h2>
+          <p class="muted" style="font-size:13px;margin:0 0 12px;">On-chain notice is always on while you follow a family. Off-chain pushes are optional.</p>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label><input type="checkbox" checked disabled/> <span class="muted">On-chain notice (always on)</span></label>
+            <button class="btn secondary small" disabled>Connect Telegram</button>
+            <label class="label">Discord webhook</label>
+            <input class="input" placeholder="https://discord.com/api/webhooks/..." disabled/>
+            <p class="muted" style="font-size:12px;margin:0;">Off-chain delivery arrives with the alert bot (milestone 6, optional).</p>
+          </div>
+        </section>
+      </aside>
+    </div>
+  </main>
+
+  <script type="module">
+    import { qEvalJSON, renderHeader, esc, fmtNumber, connectAdena, callFunc } from './app.js';
+
+    renderHeader('Watchlist');
+
+    async function doCheck(path) {
+      const el = document.getElementById('checkResult');
+      el.innerHTML = '<p><span class="spinner"></span> <span class="muted">checking…</span></p>';
+      try {
+        const r = await qEvalJSON(`Check(${JSON.stringify(path)})`);
+        if (!r || r.error) { el.innerHTML = `<p class="empty">${esc(r?.error || 'not indexed')}</p>`; return; }
+        const summary = r.behind === 0
+          ? `<span class="chip ok">✓ all ${fmtNumber(r.total)} imports up to date</span>`
+          : `<span class="chip danger">${fmtNumber(r.behind)} of ${fmtNumber(r.total)} imports behind</span>`;
+        el.innerHTML = `
+          <div style="margin:12px 0 16px;">${summary}</div>
+          <div class="table-wrap"><table>
+            <thead><tr><th>Import</th><th>Status</th><th>Via</th></tr></thead>
+            <tbody>${r.imports.map(e => {
+              let status;
+              if (e.kind === 'stdlib') status = '<span class="chip">stdlib</span>';
+              else if (e.behind) status = `<span class="chip danger">→ v${e.latest}</span>`;
+              else if (e.version < 0) status = '<span class="chip">unversioned</span>';
+              else status = '<span class="chip ok">latest</span>';
+              const via = e.via === 'direct'
+                ? '<span class="muted">Direct import</span>'
+                : `<span class="muted">Through <a class="mono" href="package.html?path=${esc(e.via)}">${esc(e.via)}</a></span>`;
+              return `<tr>
+                <td><a class="mono" href="package.html?path=${esc(e.path)}">${esc(e.path)}</a></td>
+                <td>${status}</td><td>${via}</td></tr>`;
+            }).join('')}</tbody></table></div>`;
+      } catch (e) {
+        el.innerHTML = `<p class="empty">Error: ${esc(e.message || e)}</p>`;
+      }
+    }
+
+    document.getElementById('checkForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const v = document.getElementById('checkPath').value.trim();
+      if (v) doCheck(v);
+    });
+
+    (async () => {
+      try {
+        const acc = await connectAdena();
+        if (!acc?.address) return;
+        const data = await qEvalJSON(`Following(${JSON.stringify(acc.address)})`);
+        const el = document.getElementById('followingBox');
+        if (!data?.items?.length) { el.innerHTML = '<p class="empty">You are not following anything yet.</p>'; return; }
+        el.innerHTML = `
+          <div class="table-wrap"><table>
+            <thead><tr><th>Family</th><th>Latest</th><th>Block</th><th></th></tr></thead>
+            <tbody>${data.items.map(it => `
+              <tr>
+                <td><a class="mono" href="package.html?path=${esc(it.family)}/v${it.latest}">${esc(it.family)}</a></td>
+                <td>${it.latest >= 0 ? `<span class="chip danger">v${it.latest} · new</span>` : '<span class="chip">—</span>'}</td>
+                <td class="mono muted">${it.latestBlock ? '#' + fmtNumber(it.latestBlock) : '—'}</td>
+                <td><button class="btn secondary small" data-fam="${esc(it.family)}">Unfollow</button></td>
+              </tr>`).join('')}</tbody></table></div>`;
+        el.querySelectorAll('button[data-fam]').forEach(btn => btn.addEventListener('click', async () => {
+          try {
+            await callFunc('Unfollow', [btn.dataset.fam]);
+            btn.closest('tr').remove();
+          } catch (e) { alert(String(e.message || e)); }
+        }));
+      } catch { /* wallet not connected or no items — leave placeholder */ }
+    })();
+  </script>
+</body>
+</html>
