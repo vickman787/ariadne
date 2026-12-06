@@ -18,6 +18,7 @@ var router = func() *mux.Router {
 	r.HandleFunc("pkg/*", renderPackage)
 	r.HandleFunc("check/*", renderCheck)
 	r.HandleFunc("family/*", renderFamily)
+	r.HandleFunc("following/*", renderFollowing)
 	return r
 }()
 
@@ -273,6 +274,40 @@ func renderCheck(res *mux.ResponseWriter, req *mux.Request) {
 		}
 		b.WriteString("| " + pkgLink(r.imp) + " | " + status + " | " + via + " |\n")
 	}
+	b.WriteString("\n" + md.Link("← Home", ":"))
+	res.Write(b.String())
+}
+
+// --- following ------------------------------------------------------------
+
+func renderFollowing(res *mux.ResponseWriter, req *mux.Request) {
+	addr := req.GetVar("*")
+	set := loadFollowingSet(addr)
+	var b strings.Builder
+	b.WriteString(md.H1("Following"))
+	b.WriteString(md.Bold("Address") + ": " + md.InlineCode(addr))
+	b.WriteString(" · " + md.Bold("Following") + ": " + strconv.Itoa(set.Size()) + "\n\n")
+
+	if set.Size() == 0 {
+		b.WriteString("_This address is not following anything._\n")
+		res.Write(b.String())
+		return
+	}
+
+	b.WriteString("| Family | Latest | At block | Status |\n|---|---|---|---|\n")
+	set.Iterate("", "", func(k string, _ any) bool {
+		fam, ok := getFamily(k)
+		latest := "—"
+		block := "—"
+		status := "_no releases yet_"
+		if ok {
+			latest = "v" + strconv.Itoa(fam.Latest)
+			block = "#" + strconv.FormatInt(fam.LatestBlock, 10)
+			status = md.Bold(latest) + " live"
+		}
+		b.WriteString("| " + familyLink(k) + " | " + latest + " | " + block + " | " + status + " |\n")
+		return false
+	})
 	b.WriteString("\n" + md.Link("← Home", ":"))
 	res.Write(b.String())
 }

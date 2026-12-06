@@ -17,6 +17,8 @@ func resetRegistry(owner, idx address) {
 	packages = avl.NewTree()
 	importedBy = avl.NewTree()
 	families = avl.NewTree()
+	followers = avl.NewTree()
+	following = avl.NewTree()
 	ownerAddr = owner
 	indexerAddr = idx
 	totalPackages = 0

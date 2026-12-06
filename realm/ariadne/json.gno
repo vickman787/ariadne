@@ -196,6 +196,86 @@ func Check(path string) string {
 	return b.String()
 }
 
+// Followers returns the addresses watching familyBase, paginated the
+// same way ImportedBy is.
+//
+//	{"family":"gno.land/p/nt/avl","total":3,"offset":0,"limit":20,
+//	 "items":["g1...","g1..."]}
+func Followers(familyBase string, offset, limit int) string {
+	if limit <= 0 {
+		limit = 50
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	set := loadFollowerSet(familyBase)
+	total := set.Size()
+	var b strings.Builder
+	b.WriteByte('{')
+	writeJSONString(&b, "family", familyBase)
+	b.WriteByte(',')
+	writeJSONInt(&b, "total", int64(total))
+	b.WriteByte(',')
+	writeJSONInt(&b, "offset", int64(offset))
+	b.WriteByte(',')
+	writeJSONInt(&b, "limit", int64(limit))
+	b.WriteString(`,"items":[`)
+	if offset < total {
+		first := true
+		set.IterateByOffset(offset, limit, func(k string, _ any) bool {
+			if !first {
+				b.WriteByte(',')
+			}
+			first = false
+			writeJSONStringLiteral(&b, k)
+			return false
+		})
+	}
+	b.WriteString(`]}`)
+	return b.String()
+}
+
+// Following returns every family base the given address currently
+// follows, each enriched with its latest version and the block of
+// that latest release so an alert bot can tell which ones are new.
+//
+//	{"addr":"g1...","total":2,"items":[
+//	   {"family":"gno.land/p/nt/avl","latest":2,"latestBlock":1234},
+//	   {"family":"gno.land/p/nt/seqid","latest":1,"latestBlock":56}]}
+func Following(addr string) string {
+	set := loadFollowingSet(addr)
+	var b strings.Builder
+	b.WriteByte('{')
+	writeJSONString(&b, "addr", addr)
+	b.WriteByte(',')
+	writeJSONInt(&b, "total", int64(set.Size()))
+	b.WriteString(`,"items":[`)
+	first := true
+	set.Iterate("", "", func(k string, _ any) bool {
+		if !first {
+			b.WriteByte(',')
+		}
+		first = false
+		b.WriteByte('{')
+		writeJSONString(&b, "family", k)
+		if f, ok := getFamily(k); ok {
+			b.WriteByte(',')
+			writeJSONInt(&b, "latest", int64(f.Latest))
+			b.WriteByte(',')
+			writeJSONInt(&b, "latestBlock", f.LatestBlock)
+		} else {
+			b.WriteByte(',')
+			writeJSONInt(&b, "latest", -1)
+			b.WriteByte(',')
+			writeJSONInt(&b, "latestBlock", 0)
+		}
+		b.WriteByte('}')
+		return false
+	})
+	b.WriteString(`]}`)
+	return b.String()
+}
+
 // GetFamily returns the Family record for base as JSON, or the JSON
 // literal `null` if no versions of that family have been upserted.
 // Added for the CLI, which needs per-import "what is the latest?"
