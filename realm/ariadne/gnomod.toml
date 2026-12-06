@@ -1,7 +1,2 @@
-# Placeholder gnomod.toml for the Ariadne realm.
-#
-# The module path becomes gno.land/r/<deployer-address>/ariadne after
-# deployment. The exact `gnomod.toml` shape used by the installed gno
-# version is checked against current examples in the gno repo and then
-# rewritten at milestone 1.
 module = "gno.land/r/ariadne"
+gno = "0.9"
