@@ -78,19 +78,32 @@ Read from `examples/gno.land/r/demo/counter`,
 - Rendering a page still uses `func Render(path string) string` returning
   Markdown. `gno.land/p/nt/mux/v0` is the idiomatic router.
 
-**Ariadne consequences:**
+**Ariadne consequences (all applied):**
 
-- The admin functions in the spec (`SetIndexer`, `Upsert`,
-  `SetSyncedBlock`) will be declared as crossing functions
-  (`func X(cur realm, …)`) and caller permission checked with
-  `cur.Previous().Address()`.
-- `Follow` / `Unfollow` (M5) will also be crossing functions; the
-  follower address comes from `cur.Previous().Address()`.
-- Read functions (`GetPackage`, `ImportedBy`, `Check`, `Stats`,
-  `NewVersions`, `MostImported`) have no `realm` parameter — they are
-  pure reads returning JSON strings.
-- Paths are stored as plain `string`; addresses as the builtin
-  `address` type for the indexer / deployer fields.
+- Admin functions (`SetIndexer`, `Upsert`, `SetSyncedBlock`) are
+  crossing functions (`func X(cur realm, …)`) with caller checks via
+  `cur.Previous().Address()`. In tests, cross-realm aborts are
+  caught with `uassert.AbortsWithMessage` rather than `recover()`;
+  recover only catches same-realm panics.
+- `Follow` / `Unfollow` are crossing functions; the follower address
+  is `cur.Previous().Address()`. Both are open to any valid address.
+- Reads (`GetPackage`, `ImportedBy`, `Check`, `Stats`, `NewVersions`,
+  `MostImported`, `GetFamily`, `Followers`, `Following`) have no
+  `realm` parameter and return JSON strings.
+- Paths are plain `string`; addresses use the builtin `address` type.
+
+## 2026-12-07 — CLI stale-cache: hash both sides with the same recipe
+
+The CLI's "local cache differs from on-chain source" check and the
+crawler's "has this package changed since last run?" check both hash
+a package's files the same way: filenames sorted ascending, then
+`sha256( each `${name}\0${body}\0` )`. Keeping one recipe in two
+modules (not shared) was a deliberate call — the modules stay free
+of each other's dependency trees, and the recipe is small enough
+that a drift would be caught immediately (both ship their own tests).
+
+If the two ever disagree, the CLI will report every cached dep as
+"differs", which is a loud failure mode rather than a silent one.
 
 ## 2026-12-06 — Crawler data source: to be decided at milestone 3
 
