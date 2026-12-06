@@ -17,26 +17,80 @@ Each entry has a date, a decision, and the alternative(s) considered.
 - **Web stack (stretch):** static HTML/CSS/JS, no build step, Adena wallet
   for Follow/Unfollow only.
 
-## 2026-12-06 — Toolchain: version check pending
+## 2026-12-06 — Toolchain versions
 
-The spec (section 1 rule 1) says to verify the gno toolchain before writing
-realm code because gno changes often. On the dev machine (Windows), neither
-`go` nor `gno` is installed yet, so the exact versions are recorded as:
+Installed on the dev machine:
 
-- Go: _TBD — fill after install_
-- gno: _TBD — fill after install_
-- `gnokey`: _TBD — fill after install_
-- `gnodev`: _TBD — fill after install_
+- Go: `go1.27.4 windows/amd64` (installed via `winget install GoLang.Go`).
+- gno source: `github.com/gnolang/gno` at commit
+  `4c8ca191a08e1d8d794cac73b6c879e72a492ce0`
+  (Dec 4 2026, "fix(tm2,gno.land,gnovm): p2p, block sync, VM and gnoweb
+  fixes from v1.8.1 (#6577)"). The repo has no tags; the nearest release
+  mentioned in the commit subject is **v1.8.1**.
+- Binaries, built with `go install` from that tree into
+  `%USERPROFILE%\go\bin`: `gno`, `gnokey`, `gnoland`, `gnoweb`, `gnodev`
+  (the last one lives in `contribs/gnodev`).
 
-Will be filled by the first milestone 0 commit after the toolchain is
-installed. When they are known, this section should also record:
+Rebuild recipe (also documented in the README once M4 lands):
 
-- whether realm functions use the `cross` / crossing syntax (and the exact
-  form used in current `examples/gno.land/r/**`);
-- whether `std.PreviousRealm()` / `std.CurrentRealm()` is used for caller
-  identity (vs. the older `std.GetOrigCaller` / `std.GetCallerAt`);
-- the shape of `gnomod.toml` in current examples;
-- the exact `gnokey maketx` flags accepted by the installed version.
+```
+winget install --id GoLang.Go -e
+git clone --depth 1 https://github.com/gnolang/gno %USERPROFILE%\src\gno
+cd %USERPROFILE%\src\gno
+go install ./gnovm/cmd/gno ./gno.land/cmd/gnokey ./gno.land/cmd/gnoland ./gno.land/cmd/gnoweb
+cd contribs\gnodev
+go install .
+```
+
+## 2026-12-06 — Gno realm syntax, as observed in current examples
+
+Read from `examples/gno.land/r/demo/counter`,
+`examples/gno.land/r/nt/grc20reg/v0`,
+`examples/gno.land/r/demo/defi/atomicswap`, and the `avl` package.
+
+- `gnomod.toml` has two keys: `module = "gno.land/r/<ns>/<name>"` and
+  `gno = "0.9"`. Ariadne's realm uses the same shape.
+- **Crossing functions** declare a `realm` as the first parameter named
+  `cur`: `func Foo(cur realm, …)`. Callers that themselves hold a `cur`
+  cross into it with `Foo(cross(cur), …)`. Tests use `Foo(cross(cur), …)`
+  and the test signature itself takes `cur realm, t *testing.T` when it
+  calls crossing functions.
+- **Non-crossing** realm-parameter functions use the shape
+  `func Foo(_ int, rlm realm, …)` so the realm parameter is in a later
+  position — a realm parameter in position 0 must be named `cur` and is
+  always crossing.
+- **Caller identity**:
+  - `cur.Previous().Address()` returns the address of the direct caller.
+  - `cur.Previous().PkgPath()` returns the caller's realm/package path.
+  - `cur.Previous().IsUserCall()` is true when the direct caller is a
+    signing user (not another realm).
+  - The older `std.GetOrigCaller` / `std.PreviousRealm` APIs no longer
+    appear in these examples.
+- `address` is a built-in type (not `std.Address`).
+- Chain-side effects like events come from `import "chain"`:
+  `chain.Emit(name, k, v, …)`.
+- Standard library imports used: `"strings"`, `"strconv"`, `"testing"`,
+  `"chain"`.
+- `avl.Tree` API matches the spec: `NewTree`, `Set`, `Get`, `Has`,
+  `Remove`, `Iterate(start, end, cb)`, `IterateByOffset(offset, count,
+  cb)`, `Size`. The callback signature is `func(key string, value any)
+  bool` (return true to stop).
+- Rendering a page still uses `func Render(path string) string` returning
+  Markdown. `gno.land/p/nt/mux/v0` is the idiomatic router.
+
+**Ariadne consequences:**
+
+- The admin functions in the spec (`SetIndexer`, `Upsert`,
+  `SetSyncedBlock`) will be declared as crossing functions
+  (`func X(cur realm, …)`) and caller permission checked with
+  `cur.Previous().Address()`.
+- `Follow` / `Unfollow` (M5) will also be crossing functions; the
+  follower address comes from `cur.Previous().Address()`.
+- Read functions (`GetPackage`, `ImportedBy`, `Check`, `Stats`,
+  `NewVersions`, `MostImported`) have no `realm` parameter — they are
+  pure reads returning JSON strings.
+- Paths are stored as plain `string`; addresses as the builtin
+  `address` type for the indexer / deployer fields.
 
 ## 2026-12-06 — Crawler data source: to be decided at milestone 3
 
