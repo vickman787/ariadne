@@ -64,7 +64,6 @@ try {
         '-chainid', $ChainID,
         '-remote', $Remote,
         '-broadcast',
-        '-send', '',
         $Key
     )
     & gnokey @gnokeyArgs
