@@ -12,7 +12,7 @@
 #
 # Env:
 #   KEY        gnokey key name to sign addpkg (default: ariadne-dev)
-#   REMOTE     Tendermint RPC endpoint        (default: https://rpc.gno.land:443)
+#   REMOTE     Tendermint RPC endpoint        (default: https://rpc.onyx.testnets.gno.land:443)
 #   CHAIN_ID   gno chain id                   (default: onyx-1)
 #   REALM_SUB  realm path suffix after the deployer address
 #              (default: ariadne; final path = gno.land/r/<addr>/<REALM_SUB>)
@@ -22,7 +22,7 @@
 set -euo pipefail
 
 KEY="${KEY:-ariadne-dev}"
-REMOTE="${REMOTE:-https://rpc.gno.land:443}"
+REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
 CHAIN_ID="${CHAIN_ID:-onyx-1}"
 REALM_SUB="${REALM_SUB:-ariadne}"
 GAS_FEE="${GAS_FEE:-1000000ugnot}"

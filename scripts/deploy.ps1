@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $env:PATH = "C:\Program Files\Go\bin;$env:USERPROFILE\go\bin;$env:PATH"
 
 $Key      = if ($env:KEY)      { $env:KEY }      else { 'ariadne-dev' }
-$Remote   = if ($env:REMOTE)   { $env:REMOTE }   else { 'https://rpc.gno.land:443' }
+$Remote   = if ($env:REMOTE)   { $env:REMOTE }   else { 'https://rpc.onyx.testnets.gno.land:443' }
 $ChainID  = if ($env:CHAIN_ID) { $env:CHAIN_ID } else { 'onyx-1' }
 $RealmSub = if ($env:REALM_SUB) { $env:REALM_SUB } else { 'ariadne' }
 $GasFee   = if ($env:GAS_FEE)  { $env:GAS_FEE }  else { '1000000ugnot' }
