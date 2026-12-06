@@ -1,0 +1,30 @@
+# build artifacts
+/crawler/crawler
+/crawler/crawler.exe
+/cli/ariadne
+/cli/ariadne.exe
+
+# local state
+state.json
+*.log
+
+# secrets / local env
+.env
+.env.*
+!.env.example
+
+# gnokey homes must never be committed
+gnokey-home/
+.gnokey/
+
+# editors
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Go
+vendor/
+
+# Node (stretch web app has no build step, so nothing expected here)
+node_modules/

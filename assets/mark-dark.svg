@@ -1,0 +1,9 @@
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ariadne mark" style="color:#F4F4F2">
+  <path d="M16 52V23H32" fill="none" stroke="currentColor" stroke-width="3"/>
+  <path d="M48 52V23H32V12" fill="none" stroke="#C9362A" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="16" cy="34" r="5" fill="currentColor"/>
+  <circle cx="16" cy="52" r="5" fill="currentColor"/>
+  <circle cx="32" cy="12" r="5" fill="#C9362A"/>
+  <circle cx="48" cy="34" r="5" fill="#C9362A"/>
+  <circle cx="48" cy="52" r="5" fill="#C9362A"/>
+</svg>
