@@ -196,6 +196,37 @@ func Check(path string) string {
 	return b.String()
 }
 
+// GetFamily returns the Family record for base as JSON, or the JSON
+// literal `null` if no versions of that family have been upserted.
+// Added for the CLI, which needs per-import "what is the latest?"
+// lookups and can't call Check for paths that are not themselves
+// indexed (a user running `ariadne check` in a realm dir has a module
+// path the chain has not seen yet).
+//
+//	{"base":"gno.land/p/nt/avl","latest":2,"latestBlock":1234,"versions":[0,1,2]}
+func GetFamily(base string) string {
+	f, ok := getFamily(base)
+	if !ok {
+		return "null"
+	}
+	var b strings.Builder
+	b.WriteByte('{')
+	writeJSONString(&b, "base", f.Base)
+	b.WriteByte(',')
+	writeJSONInt(&b, "latest", int64(f.Latest))
+	b.WriteByte(',')
+	writeJSONInt(&b, "latestBlock", f.LatestBlock)
+	b.WriteString(`,"versions":[`)
+	for i, v := range f.Versions {
+		if i > 0 {
+			b.WriteByte(',')
+		}
+		b.WriteString(strconv.Itoa(v))
+	}
+	b.WriteString("]}")
+	return b.String()
+}
+
 // Stats returns registry-wide counters.
 //
 //	{"packages":12,"links":34,"families":7,"lastSyncedBlock":1452903}
