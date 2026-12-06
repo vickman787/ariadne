@@ -1,0 +1,50 @@
+[Unit]
+Description=Ariadne crawler — syncs on-chain packages into the Ariadne realm
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# The indexer key lives only in this user's gnokey home. The user
+# "ariadne" and its home directory are created by scripts/vps-setup.sh.
+User=ariadne
+Group=ariadne
+WorkingDirectory=/opt/ariadne
+# EnvironmentFile holds the key password (and, optionally, a different
+# REMOTE or CHAIN_ID). File permissions must be 600, owned by ariadne.
+EnvironmentFile=/etc/ariadne/env
+Environment=HOME=/home/ariadne
+
+Type=oneshot
+ExecStart=/opt/ariadne/bin/ariadne-crawler \
+    -remote ${ARIADNE_REMOTE} \
+    -chain-id ${ARIADNE_CHAIN_ID} \
+    -realm ${ARIADNE_REALM} \
+    -key ${ARIADNE_KEY_NAME} \
+    -key-pass ${ARIADNE_KEY_PASS} \
+    -prefix ${ARIADNE_PREFIX} \
+    -state /var/lib/ariadne/state.json
+
+StandardOutput=journal
+StandardError=journal
+
+# Hardening — safe defaults; relax only if a run fails because of them.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/ariadne /home/ariadne/.gnokey
+PrivateDevices=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

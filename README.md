@@ -21,7 +21,9 @@ revalidating them. Ariadne makes all three visible:
 
 ## Links
 
-- Realm on Onyx testnet: _not deployed yet (milestone 4)_
+- Realm on Onyx testnet: `gno.land/r/<deployer-address>/ariadne`
+  — fill the address in once `scripts/deploy.ps1` has run, and link
+  gnoweb at `https://gno.land/r/<addr>/ariadne:`.
 - Web app: _not built yet (milestone 7)_
 - Repository: this folder
 
@@ -46,26 +48,70 @@ Follow/Unfollow are open to every address.
 
 ## Run it locally
 
-_Instructions added at milestone 4._ The short version will be:
+1. Install Go and the gno toolchain (see `docs/DECISIONS.md` for the
+   exact rebuild recipe). On Windows use winget: `winget install --id
+   GoLang.Go -e`; clone `github.com/gnolang/gno`; `go install` the
+   five tools.
+2. Run the realm tests: `scripts\test-realm.ps1 -v`. The script
+   mirrors `realm/ariadne/` into the local gno examples tree because
+   `gno test` from outside that tree currently mangles Windows path
+   separators when fetching sibling packages.
+3. Start `gnodev` in `%USERPROFILE%\src\gno\examples\gno.land\r\ariadne\`,
+   import its dev `test1` key with `gnokey add -recover test1`
+   (paste the gnodev mnemonic from its startup output), then run
+   `scripts\seed-local.ps1` to push fixture data.
+4. Open `http://127.0.0.1:8888/r/ariadne:` in a browser.
 
-1. Install Go and the gno toolchain (see `docs/DECISIONS.md`).
-2. `./scripts/seed-local.sh` — start a local `gnodev` and push fixtures.
-3. Open `http://127.0.0.1:8888/r/<addr>/ariadne` in a browser.
+## Deploy to Onyx
+
+Deploys sign a real transaction on the testnet. Claude never sees the
+mnemonic — every `gnokey` command is yours to run.
+
+1. Create a hackathon key: `gnokey add ariadne-dev`. Write the
+   mnemonic down offline.
+2. Fund it at <https://faucet.gno.land> (choose Onyx). Verify with
+   `gnokey query auth/accounts/<addr> -remote https://rpc.gno.land:443`.
+3. Deploy the realm:
+
+   ```powershell
+   scripts\deploy.ps1
+   ```
+
+   The script rewrites `gnomod.toml` in a temp directory so the module
+   path matches `gno.land/r/<your-addr>/ariadne`, then invokes
+   `gnokey maketx addpkg` against Onyx. Record the resulting path in
+   `docs/DECISIONS.md` and in this README's "Links" section above.
+
+4. On the VPS, follow `docs/VPS.md`: it brings up the crawler as a
+   10-minute systemd timer with the indexer key living only in that
+   host's `gnokey` home.
+
+5. From the deployer machine, authorize the VPS address:
+
+   ```powershell
+   gnokey maketx call `
+     -pkgpath "gno.land/r/<deployer-address>/ariadne" `
+     -func SetIndexer -args "<vps-indexer-address>" `
+     -gas-fee 1000000ugnot -gas-wanted 5000000 `
+     -chainid onyx-1 -remote https://rpc.gno.land:443 `
+     -broadcast -send "" ariadne-dev
+   ```
 
 ## Tests
 
-- Realm tests: `cd realm/ariadne && gno test ./...`
-- Go tests: `go test ./...`
-
-Counts will be reported here once the modules exist.
+- Realm tests (22 passing): `scripts\test-realm.ps1 -v`. Same tests
+  can be run with `gno test .` from inside the mirrored copy under
+  the gno examples tree.
+- Crawler tests (8 passing): `cd crawler; go test ./...`.
 
 ## Roadmap
 
-- Milestone 0 Setup — _in progress_
-- Milestone 1 Realm core
-- Milestone 2 Render pages
-- Milestone 3 Crawler
-- Milestone 4 Deploy to Onyx (MVP complete)
+- Milestone 0 Setup — **done**
+- Milestone 1 Realm core — **done**
+- Milestone 2 Render pages — **done**
+- Milestone 3 Crawler — **done**
+- Milestone 4 Deploy to Onyx — **deploy scripts ready; user runs
+  the signing steps** (MVP complete once `SetIndexer` lands)
 - Milestone 5 CLI
 - Milestone 6 Follow/Unfollow
 - Milestone 7 Web app

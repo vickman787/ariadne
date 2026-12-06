@@ -1,0 +1,18 @@
+[Unit]
+Description=Run the Ariadne crawler every 10 minutes
+Documentation=file:///opt/ariadne/README.md
+
+[Timer]
+# First run: 2 minutes after boot. Steady state: every 10 minutes
+# measured from the START of the previous run (OnUnitActiveSec), so a
+# long sync does not get slammed with a backlog.
+OnBootSec=2min
+OnUnitActiveSec=10min
+# Fuzz a little so a fleet of VMs does not hit the RPC at the same
+# second. Harmless on a single host.
+AccuracySec=30s
+Persistent=true
+Unit=ariadne-crawler.service
+
+[Install]
+WantedBy=timers.target
