@@ -8,7 +8,7 @@
 # the final image is just alpine + CA certs + two binaries + a user.
 
 # ---------- builder ----------
-FROM golang:1.23-alpine AS builder
+FROM golang:1.27-alpine AS builder
 
 RUN apk add --no-cache git build-base
 
@@ -33,7 +33,7 @@ FROM alpine:3.20
 RUN apk add --no-cache ca-certificates tzdata \
  && addgroup -S ariadne -g 1000 \
  && adduser  -S ariadne -G ariadne -u 1000 -h /home/ariadne \
- && mkdir -p /home/ariadne/.gnokey /var/lib/ariadne \
+ && mkdir -p /home/ariadne/.config/gno/data /var/lib/ariadne \
  && chown -R ariadne:ariadne /home/ariadne /var/lib/ariadne
 
 COPY --from=builder /out/ariadne-crawler /usr/local/bin/ariadne-crawler

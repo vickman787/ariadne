@@ -49,6 +49,9 @@ func (s *gnokeySubmitter) run(fn string, args []string) error {
 		"-broadcast",
 		"-send", "",
 	}
+	if s.KeyPass != "" {
+		cmdArgs = append(cmdArgs, "-insecure-password-stdin")
+	}
 	for _, a := range args {
 		cmdArgs = append(cmdArgs, "-args", a)
 	}

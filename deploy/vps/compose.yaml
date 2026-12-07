@@ -26,7 +26,7 @@ services:
       HOME: /home/ariadne
     volumes:
       - /opt/ariadne/data:/var/lib/ariadne:rw
-      - /opt/ariadne/private/.gnokey:/home/ariadne/.gnokey:rw
+      - /opt/ariadne/private/gno:/home/ariadne/.config/gno:rw
     tmpfs:
       - /tmp:size=16m
     command:
@@ -36,6 +36,7 @@ services:
       - -key=${ARIADNE_KEY_NAME:-ariadne-indexer}
       - -key-pass=${ARIADNE_KEY_PASS:?set ARIADNE_KEY_PASS in env}
       - -prefix=${ARIADNE_PREFIX:-gno.land/}
+      - -gas-wanted=${ARIADNE_GAS_WANTED:-60000000}
       - -state=/var/lib/ariadne/state.json
       - -healthz=/var/lib/ariadne/healthz
       - -interval=10m
