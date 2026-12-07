@@ -55,10 +55,14 @@ type rpcResponse struct {
 // a missing path (log "unknown...") apart from a transport failure.
 type abciResponse struct {
 	Response struct {
-		Code   uint32 `json:"code"`
-		Value  string `json:"value"` // base64
-		Log    string `json:"log"`
-		Height string `json:"height"`
+		ResponseBase struct {
+			Error *struct {
+				Message string `json:"message"`
+			} `json:"Error"`
+			Data string `json:"Data"` // base64
+			Log  string `json:"Log"`
+		} `json:"ResponseBase"`
+		Height string `json:"Height"`
 	} `json:"response"`
 }
 
@@ -70,7 +74,7 @@ func (c *rpcClient) ABCIQuery(path string, data []byte) ([]byte, error) {
 		Method:  "abci_query",
 		Params: map[string]any{
 			"path":   path,
-			"data":   fmt.Sprintf("%X", data),
+			"data":   base64.StdEncoding.EncodeToString(data),
 			"height": "0",
 			"prove":  false,
 		},
@@ -104,13 +108,15 @@ func (c *rpcClient) ABCIQuery(path string, data []byte) ([]byte, error) {
 	if err := json.Unmarshal(parsed.Result, &abci); err != nil {
 		return nil, fmt.Errorf("rpc result decode: %w", err)
 	}
-	if abci.Response.Code != 0 {
-		return nil, fmt.Errorf("abci code %d: %s", abci.Response.Code, abci.Response.Log)
+	if abci.Response.ResponseBase.Error != nil {
+		return nil, fmt.Errorf("abci error: %s (log: %s)",
+			abci.Response.ResponseBase.Error.Message,
+			abci.Response.ResponseBase.Log)
 	}
-	if abci.Response.Value == "" {
+	if abci.Response.ResponseBase.Data == "" {
 		return nil, nil
 	}
-	val, err := base64.StdEncoding.DecodeString(abci.Response.Value)
+	val, err := base64.StdEncoding.DecodeString(abci.Response.ResponseBase.Data)
 	if err != nil {
 		return nil, fmt.Errorf("rpc value base64: %w", err)
 	}
