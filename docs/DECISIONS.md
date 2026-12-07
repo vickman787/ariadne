@@ -105,6 +105,20 @@ that a drift would be caught immediately (both ship their own tests).
 If the two ever disagree, the CLI will report every cached dep as
 "differs", which is a loud failure mode rather than a silent one.
 
+## 2026-12-07 — Realm deployed to Onyx
+
+- Chain: `onyx-1`.
+- RPC: `https://rpc.onyx.testnets.gno.land:443`.
+- Deployer: `g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg`.
+- Realm path: `gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne`.
+- `addpkg` tx: `Z/Wp4UvBGZUewPO7AqjET3VQdRx84GS1d17aUGKR0Mw=` at block
+  `1677137`.
+- Gas used: 79_745_966 of 100_000_000 wanted; fee 1_000_000 ugnot.
+
+`SetIndexer` still to be broadcast once the crawler's address is in
+hand. Until then the realm accepts no `Upsert` calls (by design) and
+every Render route shows the empty-state Markdown.
+
 ## 2026-12-06 — Crawler data source: to be decided at milestone 3
 
 The spec lists three options for discovering deployed packages:

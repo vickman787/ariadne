@@ -81,8 +81,9 @@ cd ..\web ; python -m http.server 8080
 
 ## Links
 
-- Realm on Onyx testnet: `gno.land/r/<deployer-address>/ariadne`
-  — fill in after `scripts\deploy.ps1` has run.
+- Realm on Onyx testnet:
+  [`gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne`](https://gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne)
+  (deployed at block 1677137, tx `Z/Wp4UvBGZUewPO7AqjET3VQdRx84GS1d17aUGKR0Mw=`).
 - Web app: fill in once deployed (static files under `web/`).
 - Repository: this folder.
 - Spec: `ARIADNE_SPEC.md`.
