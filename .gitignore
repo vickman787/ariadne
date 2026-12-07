@@ -28,3 +28,5 @@ vendor/
 
 # Node (stretch web app has no build step, so nothing expected here)
 node_modules/
+# claude code local config
+.claude/
