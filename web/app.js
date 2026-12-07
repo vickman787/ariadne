@@ -23,12 +23,12 @@ async function rpc(method, params) {
 
 // abciQuery wraps rpc('abci_query', ...) for the vm/* reads.
 async function abciQuery(path, data) {
-  const hex = toHex(new TextEncoder().encode(data));
-  const r = await rpc('abci_query', { path, data: hex, height: '0', prove: false });
-  const resp = r.response || {};
-  if (resp.code && resp.code !== 0) throw new Error(`abci ${resp.code}: ${resp.log}`);
-  if (!resp.value) return '';
-  return new TextDecoder().decode(base64decode(resp.value));
+  const b64 = base64encode(new TextEncoder().encode(data));
+  const r = await rpc('abci_query', { path, data: b64, height: '0', prove: false });
+  const resp = (r.response && r.response.ResponseBase) || {};
+  if (resp.Error) throw new Error(`abci: ${resp.Log || 'error'}`);
+  if (!resp.Data) return '';
+  return new TextDecoder().decode(base64decode(resp.Data));
 }
 
 // qEval returns the raw qeval envelope string; qEvalJSON parses it as
@@ -54,8 +54,10 @@ export function parseQEvalJSON(raw) {
   return JSON.parse(inner);
 }
 
-function toHex(bytes) {
-  return [...bytes].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+function base64encode(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
 }
 function base64decode(s) {
   const bin = atob(s);
