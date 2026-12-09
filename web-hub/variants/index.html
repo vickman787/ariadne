@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verdikt Labs — Pick a design</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+    :root { --bg: #0a0a0a; --surface: #131313; --border: #252525; --ink: #eaeaea; --ink-dim: #999; --ink-mute: #666; --accent: #c9a77e; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    a { color: inherit; text-decoration: none; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 56px 40px; }
+
+    header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+    h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 40px; letter-spacing: -0.02em; margin: 0; }
+    .sub { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.14em; }
+    .intro { color: var(--ink-dim); max-width: 60ch; font-size: 15.5px; line-height: 1.65; margin: 32px 0 56px; }
+
+    .options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .option { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .18s, transform .18s, background .18s; }
+    .option:hover { border-color: var(--accent); transform: translateY(-3px); }
+
+    /* Mini mockup — rendered in CSS, no iframes */
+    .mock { height: 220px; padding: 20px; border-bottom: 1px solid var(--border); position: relative; overflow: hidden; }
+    .mock-a { background: #000; font-family: "Instrument Serif", serif; }
+    .mock-a .ml-eyebrow { font-family: "JetBrains Mono", monospace; font-size: 7px; color: #525048; letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 14px; }
+    .mock-a .ml-h { font-size: 40px; line-height: 0.95; color: #f2efe8; letter-spacing: -0.03em; margin-bottom: 14px; }
+    .mock-a .ml-h em { color: #c9a77e; font-style: italic; }
+    .mock-a .ml-sub { font-family: "Inter", sans-serif; font-size: 9px; color: #8c8a84; max-width: 24ch; line-height: 1.5; }
+
+    .mock-b { background: radial-gradient(ellipse 500px 200px at 50% -20%, rgba(94,158,255,0.12), transparent), #08090a; text-align: center; padding-top: 32px; }
+    .mock-b .ml-badge { display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 7px; padding: 3px 8px; background: #0f1113; border: 1px solid #1f2328; border-radius: 99px; color: #9ba1a6; margin-bottom: 14px; }
+    .mock-b .ml-h { font-family: "Inter", sans-serif; font-weight: 500; font-size: 20px; letter-spacing: -0.03em; line-height: 1.1; background: linear-gradient(180deg, #fff, #a8adb3); -webkit-background-clip: text; background-clip: text; color: transparent; margin-bottom: 10px; }
+    .mock-b .ml-sub { font-family: "Inter", sans-serif; font-size: 9px; color: #9ba1a6; max-width: 28ch; margin: 0 auto 14px; line-height: 1.5; }
+    .mock-b .ml-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1px; background: #1f2328; border: 1px solid #1f2328; border-radius: 4px; max-width: 220px; margin: 0 auto; }
+    .mock-b .ml-grid div { background: #0f1113; height: 32px; padding: 6px; text-align: left; font-family: "JetBrains Mono", monospace; font-size: 7px; color: #9ba1a6; }
+
+    .mock-c { background: #0d0d0d; font-family: "IBM Plex Mono", monospace; color: #d4d4d4; font-size: 10px; line-height: 1.6; padding: 16px 18px; }
+    .mock-c .ml-prompt { color: #a9e34b; font-size: 8px; margin-bottom: 8px; }
+    .mock-c .ml-h { font-size: 15px; font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; margin-bottom: 10px; max-width: 24ch; }
+    .mock-c .ml-h .acc { color: #a9e34b; }
+    .mock-c .ml-h .cur { display: inline-block; width: 6px; height: 12px; background: #a9e34b; vertical-align: -2px; margin-left: 2px; animation: bl 1s steps(2) infinite; }
+    @keyframes bl { 50% { opacity: 0; } }
+    .mock-c .ml-row { display: grid; grid-template-columns: 20px 1fr 40px 40px; gap: 8px; padding: 4px 0; font-size: 8px; border-bottom: 1px solid #262626; color: #888; }
+    .mock-c .ml-row .name { color: #d4d4d4; font-weight: 600; }
+    .mock-c .ml-row .live { color: #a9e34b; }
+    .mock-c .ml-row .devnet { color: #ffa94d; }
+
+    .meta { padding: 22px 24px 24px; display: flex; flex-direction: column; flex: 1; }
+    .label { font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    .option-b .label { color: #5e9eff; }
+    .option-c .label { color: #a9e34b; }
+    .name { font-family: "Instrument Serif", serif; font-size: 26px; font-weight: 400; letter-spacing: -0.015em; margin: 0 0 10px; }
+    .desc { font-size: 13.5px; color: var(--ink-dim); margin: 0 0 18px; line-height: 1.6; flex: 1; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 20px; }
+    .tag { font-family: "JetBrains Mono", monospace; font-size: 10.5px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 3px; color: var(--ink-dim); }
+    .open-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: "JetBrains Mono", monospace; font-size: 12px; padding: 10px 16px; background: #1c1c1c; border: 1px solid var(--border); border-radius: 6px; color: var(--ink); transition: background .15s, border-color .15s; }
+    .option:hover .open-btn { background: #242424; border-color: var(--accent); color: var(--accent); }
+    .option-b:hover .open-btn { border-color: #5e9eff; color: #5e9eff; }
+    .option-c:hover .open-btn { border-color: #a9e34b; color: #a9e34b; }
+
+    footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--ink-mute); font-family: "JetBrains Mono", monospace; font-size: 11.5px; line-height: 1.7; }
+
+    @media (max-width: 960px) { .options { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Pick a direction</h1>
+      <span class="sub">3 variants + 2 mixes · all dark</span>
+    </header>
+    <p class="intro">
+      Three distinct dark, professional takes on the same content —
+      same two live projects (Ariadne + Pulse), same copy, three visual languages.
+      Each is a complete, polished page. Open them in order, then tell me which to lock in
+      (or which traits to mix across two).
+    </p>
+
+    <div class="options">
+      <a class="option option-a" href="a-editorial.html" target="_blank" rel="noopener">
+        <div class="mock mock-a">
+          <div class="ml-eyebrow">── An independent workshop</div>
+          <div class="ml-h">Software for<br/><em>verifiable</em> systems.</div>
+          <div class="ml-sub">Focused tools where the answer can be checked — a compiler, a chain, an oracle.</div>
+        </div>
+        <div class="meta">
+          <div class="label">A · Editorial dark</div>
+          <h2 class="name">The Journal</h2>
+          <p class="desc">Pure black canvas, massive Instrument Serif display, warm brass accent, long-form project rows. Think Resend × The New Yorker.</p>
+          <div class="tags"><span class="tag">pure-black</span><span class="tag">serif-display</span><span class="tag">brass-accent</span><span class="tag">long-form</span></div>
+          <span class="open-btn">Open preview →</span>
+        </div>
+      </a>
+
+      <a class="option option-b" href="b-dense.html" target="_blank" rel="noopener">
+        <div class="mock mock-b">
+          <div class="ml-badge">● Two projects shipping</div>
+          <div class="ml-h">Small, sharp software for verifiable systems.</div>
+          <div class="ml-sub">An independent workshop building focused tools where the answer can be checked.</div>
+          <div class="ml-grid"><div>● Live<br/>Ariadne</div><div>● Dev<br/>Pulse</div><div>○ Soon<br/>—</div></div>
+        </div>
+        <div class="meta">
+          <div class="label">B · Dense product</div>
+          <h2 class="name">The Product</h2>
+          <p class="desc">Near-black with a subtle blue hero glow, sans-serif headlines with a text gradient, inset-bordered card grid. Think Linear × Vercel.</p>
+          <div class="tags"><span class="tag">near-black</span><span class="tag">sans-serif</span><span class="tag">blue-glow</span><span class="tag">card-grid</span></div>
+          <span class="open-btn">Open preview →</span>
+        </div>
+      </a>
+
+      <a class="option option-c" href="c-mono.html" target="_blank" rel="noopener">
+        <div class="mock mock-c">
+          <div class="ml-prompt">&gt; verdiktlabs --introduce</div>
+          <div class="ml-h">Small, sharp software for <span class="acc">verifiable</span> systems.<span class="cur"></span></div>
+          <div class="ml-row"><span>01</span><span class="name">ariadne</span><span class="live">● Live</span><span>gno.land</span></div>
+          <div class="ml-row"><span>02</span><span class="name">pulse</span><span class="devnet">◐ Dev</span><span>Solana</span></div>
+        </div>
+        <div class="meta">
+          <div class="label">C · Terminal mono</div>
+          <h2 class="name">The Shell</h2>
+          <p class="desc">All-monospace brutalism. IBM Plex Mono throughout, ASCII rules, shell prompts, a table-style project list with a blinking cursor. Dev-tool DNA.</p>
+          <div class="tags"><span class="tag">all-mono</span><span class="tag">terminal</span><span class="tag">lime-accent</span><span class="tag">table</span></div>
+          <span class="open-btn">Open preview →</span>
+        </div>
+      </a>
+    </div>
+
+    <div style="margin-top: 56px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: baseline;">
+      <h2 style="font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 30px; letter-spacing: -0.015em; margin: 0;">Example mixes</h2>
+      <span class="sub">traits combined</span>
+    </div>
+    <p class="intro" style="margin: 20px 0 32px;">
+      Two concrete examples of what "mix" means — each takes bones from one variant and
+      traits from another. There are many more possible; these just show how combinations feel.
+    </p>
+
+    <div class="options">
+      <a class="option option-a" href="m1-product-journal.html" target="_blank" rel="noopener">
+        <div class="mock mock-a" style="background: radial-gradient(ellipse 420px 200px at 50% -20%, rgba(201,167,126,0.14), transparent), #000; text-align: center; padding: 28px 20px 0;">
+          <div style="display:inline-block;font-family:'JetBrains Mono',monospace;font-size:7px;padding:3px 8px;background:#0f1113;border:1px solid #1f2328;border-radius:99px;color:#9ba1a6;margin-bottom:14px;">● Two projects shipping</div>
+          <div style="font-family:'Instrument Serif',serif;font-size:28px;line-height:1;letter-spacing:-0.025em;color:#e8e6e0;margin-bottom:10px;">Software for<br/><em style="color:#c9a77e;font-style:italic;">verifiable</em> systems.</div>
+          <div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:10px;color:#9ba1a6;max-width:26ch;margin:0 auto 14px;line-height:1.3;">An independent workshop.</div>
+          <div style="display:inline-flex;gap:4px;"><span style="font-family:'JetBrains Mono',monospace;font-size:7px;padding:3px 8px;background:#e8e6e0;color:#000;border-radius:3px;">View work</span><span style="font-family:'JetBrains Mono',monospace;font-size:7px;padding:3px 8px;background:#0f1113;color:#e8e6e0;border:1px solid #2d3238;border-radius:3px;">GitHub ↗</span></div>
+        </div>
+        <div class="meta">
+          <div class="label">M1 · Product × Journal</div>
+          <h2 class="name">The Product that reads like a Journal</h2>
+          <p class="desc">B's sticky header, centered badged hero, CTA buttons and inset-bordered colophon grid — but with A's Instrument Serif display, italic serif lead, and long-form editorial project rows. Looks like a shipping product, reads like an essay.</p>
+          <div class="tags"><span class="tag">B's bones</span><span class="tag">A's type</span><span class="tag">brass-accent</span><span class="tag">centered-hero</span></div>
+          <span class="open-btn">Open preview →</span>
+        </div>
+      </a>
+
+      <a class="option option-c" href="m2-journal-shell.html" target="_blank" rel="noopener" style="grid-column: span 2;">
+        <div class="mock mock-c" style="background: #0b0b0b;">
+          <div class="ml-prompt" style="color:#c9a77e;">&gt; verdiktlabs --introduce</div>
+          <div style="font-family:'Instrument Serif',serif;font-size:22px;line-height:1.05;letter-spacing:-0.025em;color:#e6e3dc;margin-bottom:8px;">Software for <em style="color:#c9a77e;font-style:italic;">verifiable</em> systems.</div>
+          <div style="font-family:'Instrument Serif',serif;font-style:italic;font-size:11px;color:#8c8a84;margin-bottom:12px;">An independent workshop.</div>
+          <div class="ml-row" style="border-top:1px solid #262626;padding-top:8px;"><span>01</span><span style="font-family:'Instrument Serif',serif;font-size:14px;color:#e6e3dc;">Ariadne</span><span class="live">● Live</span><span>gno.land</span></div>
+          <div class="ml-row"><span>02</span><span style="font-family:'Instrument Serif',serif;font-size:14px;color:#e6e3dc;">Pulse</span><span class="devnet">◐ Dev</span><span>Solana</span></div>
+        </div>
+        <div class="meta">
+          <div class="label" style="color:#c9a77e;">M2 · Journal × Shell</div>
+          <h2 class="name">The Journal in a Terminal</h2>
+          <p class="desc">C's shell-prompt header, ASCII rules, meta-row ticker and table-style project list bones — but each project title and tagline is set in Instrument Serif, with A's warm brass as the accent instead of C's lime. Technical skeleton, literary voice.</p>
+          <div class="tags"><span class="tag">C's bones</span><span class="tag">A's type</span><span class="tag">brass-accent</span><span class="tag">terminal-prompt</span><span class="tag">serif-in-table</span></div>
+          <span class="open-btn" style="border-color:#c9a77e22;">Open preview →</span>
+        </div>
+      </a>
+    </div>
+
+    <footer>
+      Each option is a full, standalone page. Tell me which one lands —<br/>
+      or describe your own mix ("A's hero + C's table", "B but with A's project rows", etc.)<br/>
+      and I'll build it.
+    </footer>
+  </div>
+</body>
+</html>

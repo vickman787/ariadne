@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verdikt Labs — B (Dense product)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+  <style>
+    :root {
+      --bg: #08090a;
+      --surface: #0f1113;
+      --surface-2: #14171a;
+      --border: #1f2328;
+      --border-strong: #2d3238;
+      --ink: #e6e6e3;
+      --ink-dim: #9ba1a6;
+      --ink-mute: #5c6166;
+      --accent: #5e9eff;
+      --accent-glow: color-mix(in oklab, #5e9eff 20%, transparent);
+      --live: #5bd99a;
+      --devnet: #f0b060;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+    body {
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      letter-spacing: -0.005em;
+      -webkit-font-smoothing: antialiased;
+      background:
+        radial-gradient(ellipse 800px 400px at 50% -10%, color-mix(in oklab, var(--accent) 6%, transparent), transparent),
+        var(--bg);
+    }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: 0; }
+    a { color: var(--ink); text-decoration: none; transition: color .15s; }
+    a:hover { color: var(--accent); }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 32px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      padding: 14px 0;
+      background: color-mix(in oklab, var(--bg) 85%, transparent);
+      backdrop-filter: blur(12px) saturate(140%);
+      border-bottom: 1px solid var(--border);
+    }
+    .mast { display: flex; align-items: center; justify-content: space-between; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; letter-spacing: -0.01em; }
+    .brand-mark {
+      width: 22px; height: 22px;
+      display: grid; place-items: center;
+      border-radius: 5px;
+      background: linear-gradient(135deg, var(--accent), color-mix(in oklab, var(--accent) 60%, #000));
+      color: #0b1220;
+      font-weight: 700;
+      font-size: 11px;
+    }
+    nav { display: flex; gap: 24px; font-size: 13px; }
+    nav a { color: var(--ink-dim); }
+    .btn-ghost {
+      font-size: 12px; padding: 6px 12px; border-radius: 6px;
+      border: 1px solid var(--border-strong); color: var(--ink);
+      transition: background .15s, border-color .15s;
+    }
+    .btn-ghost:hover { background: var(--surface); border-color: var(--accent); color: var(--ink); }
+
+    .hero { padding: 100px 0 64px; text-align: center; position: relative; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: "JetBrains Mono", monospace; font-size: 11px;
+      padding: 5px 12px 5px 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--ink-dim);
+      margin-bottom: 32px;
+    }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--live); box-shadow: 0 0 0 3px color-mix(in oklab, var(--live) 20%, transparent); }
+    h1 {
+      font-size: clamp(42px, 6vw, 68px);
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+      font-weight: 500;
+      margin: 0 auto 24px;
+      max-width: 18ch;
+      background: linear-gradient(180deg, #fff 0%, #a8adb3 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .lead {
+      font-size: 17px;
+      color: var(--ink-dim);
+      max-width: 52ch;
+      margin: 0 auto 36px;
+      line-height: 1.55;
+    }
+    .cta-row { display: inline-flex; gap: 10px; }
+    .btn {
+      font-size: 13px; font-weight: 500;
+      padding: 9px 16px; border-radius: 7px;
+      border: 1px solid transparent;
+      transition: background .15s, border-color .15s, transform .1s;
+    }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--ink); color: var(--bg); }
+    .btn-primary:hover { background: #fff; color: var(--bg); }
+    .btn-secondary { background: var(--surface); border-color: var(--border-strong); color: var(--ink); }
+    .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; padding: 80px 0 24px; }
+    .section-head .kicker { font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); display: inline-block; margin-bottom: 8px; }
+    .section-head h2 { font-size: 24px; font-weight: 500; letter-spacing: -0.02em; margin: 0; }
+    .section-head .count { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--ink-mute); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .card { background: var(--surface); padding: 24px; display: flex; flex-direction: column; min-height: 240px; transition: background .15s; position: relative; overflow: hidden; }
+    a.card:hover { background: var(--surface-2); }
+    .card::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, transparent, var(--accent-glow), transparent); opacity: 0; transition: opacity .2s; }
+    a.card:hover::after { opacity: 1; }
+
+    .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink-mute); }
+    .status { display: inline-flex; align-items: center; gap: 6px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; }
+    .status-dot.live { background: var(--live); box-shadow: 0 0 6px var(--live); }
+    .status-dot.devnet { background: var(--devnet); box-shadow: 0 0 6px var(--devnet); }
+    .status-dot.soon { background: var(--ink-mute); }
+
+    .card-name { font-size: 20px; font-weight: 500; letter-spacing: -0.015em; margin: 0 0 6px; }
+    .card-tag { font-size: 13px; color: var(--accent); margin: 0 0 14px; font-family: "JetBrains Mono", monospace; }
+    .card-desc { font-size: 13.5px; color: var(--ink-dim); margin: 0 0 24px; line-height: 1.55; flex: 1; }
+    .card-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 16px; border-top: 1px solid var(--border); font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink-mute); }
+    .card-foot .arrow { transition: transform .2s; }
+    a.card:hover .arrow { transform: translateX(3px); color: var(--accent); }
+
+    .about { padding: 100px 0; }
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: start; }
+    .about h2 { font-size: 28px; font-weight: 500; letter-spacing: -0.02em; margin: 0 0 20px; }
+    .about p { color: var(--ink-dim); font-size: 15px; max-width: 46ch; margin: 0 0 14px; }
+    .about em { color: var(--accent); font-style: normal; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .stat { background: var(--surface); padding: 20px; }
+    .stat-label { font-family: "JetBrains Mono", monospace; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--ink-mute); margin-bottom: 8px; }
+    .stat-value { font-size: 20px; font-weight: 500; letter-spacing: -0.015em; }
+    .stat-value a { color: var(--ink); }
+    .stat-value a:hover { color: var(--accent); }
+    .stat-value.mono { font-family: "JetBrains Mono", monospace; font-size: 14px; letter-spacing: 0; }
+
+    footer { padding: 32px 0; border-top: 1px solid var(--border); margin-top: 60px; }
+    .foot-row { display: flex; justify-content: space-between; font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--ink-mute); }
+
+    @media (max-width: 720px) {
+      .wrap { padding: 0 20px; }
+      .hero { padding: 64px 0 40px; }
+      .about-grid { grid-template-columns: 1fr; gap: 40px; }
+      nav a[href="#about"] { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap mast">
+      <a class="brand" href="/">
+        <span class="brand-mark">V</span>
+        <span>Verdikt Labs</span>
+      </a>
+      <nav>
+        <a href="#work">Work</a>
+        <a href="#about">About</a>
+        <a class="btn-ghost" href="https://github.com/vickman787" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <span class="badge"><span class="badge-dot"></span>Two projects shipping · more in flight</span>
+        <h1>Small, sharp software for verifiable systems.</h1>
+        <p class="lead">An independent workshop building focused tools where the answer can be checked — by a compiler, a chain, an oracle, a user. Narrow problems, finished properly.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#work">View work</a>
+          <a class="btn btn-secondary" href="https://github.com/vickman787" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="work" class="work">
+      <div class="wrap">
+        <div class="section-head">
+          <div><span class="kicker">§ 01</span><h2>Current work</h2></div>
+          <span class="count">three entries</span>
+        </div>
+
+        <div class="grid">
+          <a class="card" href="https://ariadne.verdiktlabs.site">
+            <div class="card-top"><span class="status"><span class="status-dot live"></span>Live</span><span>gno.land</span></div>
+            <h3 class="card-name">Ariadne</h3>
+            <p class="card-tag">// follow every import back to its root</p>
+            <p class="card-desc">A dependency index for gno.land. Maps what each realm imports, who imports it, and flags newer versions before something breaks under you.</p>
+            <div class="card-foot"><span>ariadne.verdiktlabs.site</span><span class="arrow">→</span></div>
+          </a>
+          <a class="card" href="https://pulse.verdiktlabs.site">
+            <div class="card-top"><span class="status"><span class="status-dot devnet"></span>Devnet</span><span>Solana</span></div>
+            <h3 class="card-name">Pulse</h3>
+            <p class="card-tag">// trade what happens next</p>
+            <p class="card-desc">Short crypto-price prediction markets on Solana. Resolved automatically by Pyth — no waiting on a judge, no disputed outcomes.</p>
+            <div class="card-foot"><span>pulse.verdiktlabs.site</span><span class="arrow">→</span></div>
+          </a>
+          <div class="card" style="opacity:.55">
+            <div class="card-top"><span class="status"><span class="status-dot soon"></span>Draft</span><span>—</span></div>
+            <h3 class="card-name">Unwritten</h3>
+            <p class="card-tag">// in the oven</p>
+            <p class="card-desc">Something is on the bench. When it's ready, it ships — until then, the GitHub is where you'll see it first.</p>
+            <div class="card-foot"><span>tbd</span><span class="arrow">·</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="about" class="about">
+      <div class="wrap about-grid">
+        <div>
+          <span class="kicker" style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);display:inline-block;margin-bottom:8px">§ 02</span>
+          <h2>On the method</h2>
+          <p>No roadmap theatre. No pre-announcements. Each project is its own thing, with its own domain and cadence.</p>
+          <p>We aim for tools that are <em>correct, small, and legible</em> — the opposite of the noisy default.</p>
+        </div>
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Stack</div><div class="stat-value mono">Go · Rust · TS</div></div>
+          <div class="stat"><div class="stat-label">Chains</div><div class="stat-value mono">gno · Solana</div></div>
+          <div class="stat"><div class="stat-label">Code</div><div class="stat-value"><a href="https://github.com/vickman787" target="_blank" rel="noopener">GitHub ↗</a></div></div>
+          <div class="stat"><div class="stat-label">Write</div><div class="stat-value"><a href="mailto:hello@verdiktlabs.site">hello ↗</a></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-row"><span>© Verdikt Labs · verdiktlabs.site</span><span>v1.0 · 2026</span></div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Verdikt Labs — Logo exploration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+  <style>
+    :root {
+      --bg: #0b0b0b;
+      --surface: #151515;
+      --surface-2: #1c1c1c;
+      --border: #262626;
+      --ink: #e6e3dc;
+      --ink-dim: #8c8a84;
+      --ink-mute: #525048;
+      --brass: #c9a77e;
+      --brass-soft: #b8966d;
+      --lime: #a9e34b;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); font-family: "Inter", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+    .wrap { max-width: 1240px; margin: 0 auto; padding: 56px 40px; }
+    a { color: inherit; text-decoration: none; }
+
+    header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+    h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: 40px; letter-spacing: -0.02em; margin: 0; }
+    .sub { font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink-mute); text-transform: uppercase; letter-spacing: 0.14em; }
+    .intro { color: var(--ink-dim); max-width: 64ch; font-size: 15.5px; line-height: 1.65; margin: 28px 0 48px; }
+    .intro code { font-family: "IBM Plex Mono", monospace; font-size: 13px; background: var(--surface); padding: 2px 6px; border-radius: 3px; color: var(--brass); }
+
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; transition: border-color .18s; }
+    .card:hover { border-color: var(--brass); }
+
+    .meta { padding: 20px 24px 10px; display: flex; justify-content: space-between; align-items: baseline; border-bottom: 1px solid var(--border); }
+    .label { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--brass); }
+    .name { font-family: "Instrument Serif", serif; font-size: 22px; font-weight: 400; letter-spacing: -0.015em; margin: 4px 0 8px; }
+    .desc { font-size: 13px; color: var(--ink-dim); line-height: 1.55; max-width: 48ch; margin: 0 0 14px; }
+
+    .previews { display: grid; grid-template-columns: 1fr 160px 90px; gap: 0; align-items: center; background: #000; }
+    .preview-cell { display: grid; place-items: center; min-height: 220px; position: relative; border-right: 1px solid #1a1a1a; }
+    .preview-cell:last-child { border-right: none; }
+    .cell-label { position: absolute; bottom: 10px; left: 12px; font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: #333; }
+    .preview-cell.x-profile { background: #16181c; }
+    .preview-cell.favicon-cell { background: #0a0a0a; }
+
+    /* X profile circle wrapper */
+    .x-circle { width: 112px; height: 112px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; }
+    .fav-chip { width: 32px; height: 32px; border-radius: 6px; overflow: hidden; display: grid; place-items: center; }
+
+    .foot { padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; font-family: "IBM Plex Mono", monospace; font-size: 11px; color: var(--ink-mute); }
+    .pick-btn { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px; color: var(--ink); cursor: pointer; font-family: "IBM Plex Mono", monospace; font-size: 11px; transition: border-color .15s, color .15s; }
+    .pick-btn:hover { border-color: var(--brass); color: var(--brass); }
+
+    footer { margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--border); color: var(--ink-mute); font-family: "IBM Plex Mono", monospace; font-size: 11.5px; line-height: 1.8; }
+
+    @media (max-width: 960px) { .grid { grid-template-columns: 1fr; } .previews { grid-template-columns: 1fr; } .preview-cell { border-right: none; border-bottom: 1px solid #1a1a1a; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Logo exploration</h1>
+      <span class="sub">12 directions · M2 palette</span>
+    </header>
+    <p class="intro">
+      Six marks for Verdikt Labs, tuned to the <code>M2</code> aesthetic (serif-in-terminal, brass on near-black).
+      Each is shown at <strong>hero size</strong>, then as an <strong>X profile picture</strong> (112px circle — matches how X displays it on your profile page),
+      then as a <strong>favicon</strong> (32px tab chip). The favicon column is the hard test — if a mark can't survive 32px, it fails.
+    </p>
+
+    <div class="grid">
+
+      <!-- ==================== 01 — SERIF V MONOGRAM ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">01 · Serif V</div><h2 class="name">The Verdict</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">A plain Instrument-Serif-style V, filling the circle. The simplest move: pure typographic monogram. Brass on black.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 200 200" width="180" height="180" xmlns="http://www.w3.org/2000/svg">
+              <text x="100" y="152" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="180" font-weight="400" fill="#c9a77e">V</text>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <text x="56" y="88" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="100" font-weight="400" fill="#c9a77e">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <text x="16" y="26" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="30" font-weight="400" fill="#c9a77e">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>svg · ~400 bytes</span><button class="pick-btn" onclick="pick(1)">Pick 01</button></div>
+      </div>
+
+      <!-- ==================== 02 — V AS CHECKMARK ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">02 · V = ✓</div><h2 class="name">The Check</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">The V is stretched so its right arm runs up past the top — reads as both V (Verdikt) and ✓ (verdict rendered, checked). One stroke, strong at any size.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 200 200" width="180" height="180">
+              <path d="M 40 60 L 90 150 L 170 30" stroke="#c9a77e" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <path d="M 24 36 L 52 86 L 96 18" stroke="#c9a77e" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <path d="M 7 11 L 14 25 L 27 5" stroke="#c9a77e" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>svg · ~280 bytes</span><button class="pick-btn" onclick="pick(2)">Pick 02</button></div>
+      </div>
+
+      <!-- ==================== 03 — BRACKETED SERIF V ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">03 · [V]</div><h2 class="name">The Field</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">Mono square brackets around a serif V — literally embodies the mix (terminal skeleton, editorial content). Shown with and without the brackets at small sizes.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 220 200" width="200" height="180">
+              <text x="40" y="150" font-family="IBM Plex Mono, monospace" font-size="150" font-weight="500" fill="#c9a77e">[</text>
+              <text x="110" y="152" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="150" font-weight="400" fill="#e6e3dc">V</text>
+              <text x="140" y="150" font-family="IBM Plex Mono, monospace" font-size="150" font-weight="500" fill="#c9a77e">]</text>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <text x="20" y="80" font-family="IBM Plex Mono, monospace" font-size="80" font-weight="500" fill="#c9a77e">[</text>
+                <text x="56" y="82" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="80" font-weight="400" fill="#e6e3dc">V</text>
+                <text x="74" y="80" font-family="IBM Plex Mono, monospace" font-size="80" font-weight="500" fill="#c9a77e">]</text>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <text x="16" y="26" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="28" font-weight="400" fill="#c9a77e">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon (V only)</span>
+          </div>
+        </div>
+        <div class="foot"><span>responsive · brackets drop at small sizes</span><button class="pick-btn" onclick="pick(3)">Pick 03</button></div>
+      </div>
+
+      <!-- ==================== 04 — PROMPT V ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">04 · &gt; V</div><h2 class="name">The Prompt</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">A shell-prompt caret in brass followed by a serif V. Reads as "verdiktlabs is thinking". Horizontal lockup; becomes just the caret or V at favicon sizes.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 240 200" width="220" height="180">
+              <text x="30" y="150" font-family="IBM Plex Mono, monospace" font-size="130" font-weight="600" fill="#c9a77e">&gt;</text>
+              <text x="130" y="152" font-family="Instrument Serif, Georgia, serif" font-size="150" font-weight="400" fill="#e6e3dc">V</text>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <text x="18" y="76" font-family="IBM Plex Mono, monospace" font-size="60" font-weight="600" fill="#c9a77e">&gt;</text>
+                <text x="60" y="78" font-family="Instrument Serif, Georgia, serif" font-size="72" font-weight="400" fill="#e6e3dc">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <text x="16" y="25" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="28" font-weight="600" fill="#c9a77e">&gt;</text>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon (prompt only)</span>
+          </div>
+        </div>
+        <div class="foot"><span>paired mark — reduces to caret</span><button class="pick-btn" onclick="pick(4)">Pick 04</button></div>
+      </div>
+
+      <!-- ==================== 05 — V WITH CURSOR ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">05 · V▍</div><h2 class="name">The Cursor</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">Serif V with a terminal cursor block to its right (same blinking cursor from the M2 headline). Editorial letter + live blinking bit. Cursor disappears at favicon size.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 220 200" width="200" height="180">
+              <text x="100" y="152" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="170" font-weight="400" fill="#e6e3dc">V</text>
+              <rect x="160" y="42" width="24" height="110" fill="#c9a77e">
+                <animate attributeName="opacity" values="1;1;0;0" dur="1.1s" repeatCount="indefinite" keyTimes="0;0.5;0.5;1"/>
+              </rect>
+            </svg>
+            <span class="cell-label">Hero (blinks)</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <text x="52" y="86" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="94" font-weight="400" fill="#e6e3dc">V</text>
+                <rect x="84" y="28" width="12" height="60" fill="#c9a77e"/>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <text x="14" y="26" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="28" font-weight="400" fill="#e6e3dc">V</text>
+                <rect x="24" y="8" width="4" height="18" fill="#c9a77e"/>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>animated svg · blinks on web</span><button class="pick-btn" onclick="pick(5)">Pick 05</button></div>
+      </div>
+
+      <!-- ==================== 06 — THREAD V (geometric) ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">06 · ∿V</div><h2 class="name">The Thread</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">A continuous geometric V-stroke with a small knot at the apex — picks up the "thread" idea from the Ariadne lineage. Hand-drawn in two strokes that meet at a brass pivot dot.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 200 200" width="180" height="180">
+              <path d="M 40 40 L 100 150" stroke="#e6e3dc" stroke-width="14" fill="none" stroke-linecap="round"/>
+              <path d="M 160 40 L 100 150" stroke="#e6e3dc" stroke-width="14" fill="none" stroke-linecap="round"/>
+              <circle cx="100" cy="150" r="10" fill="#c9a77e"/>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <path d="M 24 24 L 56 86" stroke="#e6e3dc" stroke-width="10" fill="none" stroke-linecap="round"/>
+                <path d="M 88 24 L 56 86" stroke="#e6e3dc" stroke-width="10" fill="none" stroke-linecap="round"/>
+                <circle cx="56" cy="86" r="7" fill="#c9a77e"/>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <path d="M 6 6 L 16 25" stroke="#e6e3dc" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <path d="M 26 6 L 16 25" stroke="#e6e3dc" stroke-width="3" fill="none" stroke-linecap="round"/>
+                <circle cx="16" cy="25" r="2.4" fill="#c9a77e"/>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>geometric · two strokes + dot</span><button class="pick-btn" onclick="pick(6)">Pick 06</button></div>
+      </div>
+
+    </div>
+
+    <div style="margin-top: 72px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: baseline;">
+      <h2 style="font-family: 'Instrument Serif', serif; font-weight: 400; font-size: 30px; letter-spacing: -0.015em; margin: 0;">More directions</h2>
+      <span class="sub">wordmarks, monograms, seals</span>
+    </div>
+    <p class="intro" style="margin: 20px 0 32px;">
+      Six further routes — further from the "V in a circle" shape, closer to editorial / notarial / bibliographic marks.
+      Some are wordmarks (text instead of a symbol), some are composite marks that pair a symbol with text.
+    </p>
+
+    <div class="grid">
+
+      <!-- ==================== 07 — WORDMARK ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">07 · verdikt·labs</div><h2 class="name">The Wordmark</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">No symbol — just a two-part wordmark. Instrument Serif "verdikt" in cream, mono "/labs" in brass. Reads immediately, works beautifully as a header lockup but is awkward in a circle, so the X profile uses just <code style="font-family:IBM Plex Mono,monospace;font-size:11px;color:var(--brass);">v·l</code>.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 440 120" width="380" height="104">
+              <text x="20" y="90" font-family="Instrument Serif, Georgia, serif" font-size="88" font-weight="400" fill="#e6e3dc">verdikt</text>
+              <text x="298" y="90" font-family="IBM Plex Mono, monospace" font-size="60" font-weight="500" fill="#c9a77e">/labs</text>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <text x="56" y="56" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="56" font-weight="400" fill="#e6e3dc">v</text>
+                <text x="56" y="62" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="18" font-weight="500" fill="#c9a77e">·</text>
+                <text x="56" y="92" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="20" font-weight="500" fill="#c9a77e">labs</text>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <text x="16" y="24" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="26" font-weight="400" fill="#e6e3dc">v</text>
+                <rect x="24" y="22" width="2" height="2" fill="#c9a77e"/>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>wordmark · needs a mini-mark for circles</span><button class="pick-btn" onclick="pick(7)">Pick 07</button></div>
+      </div>
+
+      <!-- ==================== 08 — VL MONOGRAM ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">08 · VL</div><h2 class="name">The Monogram</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">Interlocked V + L in Instrument Serif. The V sits forward in cream, the L tucks behind in brass. Classic "lab" monogram lineage — reads as a stamped brand.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 240 200" width="220" height="180">
+              <text x="30" y="160" font-family="Instrument Serif, Georgia, serif" font-size="170" font-weight="400" fill="#c9a77e" opacity="0.75">L</text>
+              <text x="40" y="160" font-family="Instrument Serif, Georgia, serif" font-size="170" font-weight="400" fill="#e6e3dc">V</text>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <text x="26" y="88" font-family="Instrument Serif, Georgia, serif" font-size="95" font-weight="400" fill="#c9a77e" opacity="0.75">L</text>
+                <text x="32" y="88" font-family="Instrument Serif, Georgia, serif" font-size="95" font-weight="400" fill="#e6e3dc">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <text x="6" y="26" font-family="Instrument Serif, Georgia, serif" font-size="28" font-weight="400" fill="#c9a77e" opacity="0.75">L</text>
+                <text x="8" y="26" font-family="Instrument Serif, Georgia, serif" font-size="28" font-weight="400" fill="#e6e3dc">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>interlocked monogram</span><button class="pick-btn" onclick="pick(8)">Pick 08</button></div>
+      </div>
+
+      <!-- ==================== 09 — SEAL / STAMP ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">09 · ⊙</div><h2 class="name">The Seal</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">A notary/verdict seal. Circular ring with mono text "VERDIKT LABS · EST. 2026 ·" wrapping the edge, a serif V at center, two hairline inner rings. Most distinctive, most "verdict". Favicon reduces to just the V in the ring.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 200 200" width="190" height="190">
+              <defs>
+                <path id="seal-text-07" d="M 100,100 m -74,0 a 74,74 0 1,1 148,0 a 74,74 0 1,1 -148,0"/>
+              </defs>
+              <circle cx="100" cy="100" r="88" fill="none" stroke="#c9a77e" stroke-width="1"/>
+              <circle cx="100" cy="100" r="80" fill="none" stroke="#c9a77e" stroke-width="1"/>
+              <circle cx="100" cy="100" r="58" fill="none" stroke="#c9a77e" stroke-width="0.6" opacity="0.5"/>
+              <text font-family="IBM Plex Mono, monospace" font-size="10" fill="#c9a77e" letter-spacing="3">
+                <textPath href="#seal-text-07" startOffset="0">VERDIKT LABS · EST. 2026 · VERDIKT LABS · EST. 2026 ·</textPath>
+              </text>
+              <text x="100" y="128" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="90" font-weight="400" fill="#e6e3dc">V</text>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <circle cx="56" cy="56" r="52" fill="none" stroke="#c9a77e" stroke-width="0.8"/>
+                <circle cx="56" cy="56" r="46" fill="none" stroke="#c9a77e" stroke-width="0.8"/>
+                <text x="56" y="76" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="56" font-weight="400" fill="#e6e3dc">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <circle cx="16" cy="16" r="14" fill="none" stroke="#c9a77e" stroke-width="0.8"/>
+                <text x="16" y="22" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="18" font-weight="400" fill="#e6e3dc">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>notary-style · ring + V</span><button class="pick-btn" onclick="pick(9)">Pick 09</button></div>
+      </div>
+
+      <!-- ==================== 10 — VERIFIED TICK ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">10 · ✓</div><h2 class="name">The Verified</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">A geometric checkmark inside a rounded brass square. Pure symbol — no letter. Reads as "verified / passes / verdict rendered". Most iconographic; closest to a modern SaaS mark but still warm.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 200 200" width="180" height="180">
+              <rect x="20" y="20" width="160" height="160" rx="28" fill="#c9a77e"/>
+              <path d="M 60 102 L 92 134 L 148 72" stroke="#0b0b0b" stroke-width="16" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <rect x="14" y="14" width="84" height="84" rx="16" fill="#c9a77e"/>
+                <path d="M 36 58 L 52 74 L 80 42" stroke="#0b0b0b" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <rect x="3" y="3" width="26" height="26" rx="5" fill="#c9a77e"/>
+                <path d="M 10 17 L 14 22 L 23 12" stroke="#0b0b0b" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>iconographic · no letter</span><button class="pick-btn" onclick="pick(10)">Pick 10</button></div>
+      </div>
+
+      <!-- ==================== 11 — UNDERLINED V ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">11 · V̲</div><h2 class="name">The Underline</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">Serif V with a short brass em-rule underneath — like an editorial section mark or an author signature flourish. Most typographic / least logo-y. Elegant, understated.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 200 200" width="180" height="180">
+              <text x="100" y="140" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="170" font-weight="400" fill="#e6e3dc">V</text>
+              <rect x="70" y="162" width="60" height="4" fill="#c9a77e"/>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <text x="56" y="76" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="92" font-weight="400" fill="#e6e3dc">V</text>
+                <rect x="40" y="88" width="32" height="2.4" fill="#c9a77e"/>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <text x="16" y="22" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="28" font-weight="400" fill="#e6e3dc">V</text>
+                <rect x="11" y="25" width="10" height="1.4" fill="#c9a77e"/>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>editorial · author-flourish</span><button class="pick-btn" onclick="pick(11)">Pick 11</button></div>
+      </div>
+
+      <!-- ==================== 12 — CIRCLED V ==================== -->
+      <div class="card">
+        <div class="meta">
+          <div><div class="label">12 · ⓥ</div><h2 class="name">The Circled V</h2></div>
+        </div>
+        <p class="desc" style="padding:0 24px;">Serif V inside a hairline brass circle outline. Reads as a copyright / registered / editorial section mark. Minimal, clean, lets the circle frame the letter instead of clipping it.</p>
+        <div class="previews">
+          <div class="preview-cell">
+            <svg viewBox="0 0 200 200" width="180" height="180">
+              <circle cx="100" cy="100" r="86" fill="none" stroke="#c9a77e" stroke-width="1.8"/>
+              <text x="100" y="138" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="130" font-weight="400" fill="#e6e3dc">V</text>
+            </svg>
+            <span class="cell-label">Hero</span>
+          </div>
+          <div class="preview-cell x-profile">
+            <div class="x-circle" style="background:#0b0b0b;">
+              <svg viewBox="0 0 112 112" width="112" height="112">
+                <circle cx="56" cy="56" r="50" fill="none" stroke="#c9a77e" stroke-width="1.4"/>
+                <text x="56" y="78" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="74" font-weight="400" fill="#e6e3dc">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">X profile · 112px</span>
+          </div>
+          <div class="preview-cell favicon-cell">
+            <div class="fav-chip" style="background:#0b0b0b;">
+              <svg viewBox="0 0 32 32" width="32" height="32">
+                <circle cx="16" cy="16" r="14" fill="none" stroke="#c9a77e" stroke-width="1"/>
+                <text x="16" y="23" text-anchor="middle" font-family="Instrument Serif, Georgia, serif" font-size="20" font-weight="400" fill="#e6e3dc">V</text>
+              </svg>
+            </div>
+            <span class="cell-label">Favicon</span>
+          </div>
+        </div>
+        <div class="foot"><span>hairline ring · classic</span><button class="pick-btn" onclick="pick(12)">Pick 12</button></div>
+      </div>
+
+    </div>
+
+    <footer>
+      Tell me the number you want (or "09 but ___", "02 but brass filled") and I'll commit it as the site + favicon + a 1000×1000 PNG you can upload to X.<br/>
+      If none quite land, say which one is closest and what to change.
+    </footer>
+  </div>
+
+  <script>
+    function pick(n) {
+      alert('Noted — go back to chat and say "pick ' + String(n).padStart(2, '0') + '" (or type it in the chat box).');
+    }
+  </script>
+</body>
+</html>

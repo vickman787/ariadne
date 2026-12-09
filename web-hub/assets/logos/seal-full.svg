@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="1000" height="1000">
+  <defs>
+    <!-- Top arc only, left → right, radius chosen so text sits just inside the ring -->
+    <path id="seal-top" d="M 155 500 A 345 345 0 0 1 845 500"/>
+  </defs>
+  <rect width="1000" height="1000" fill="#0b0b0b"/>
+
+  <!-- Single hairline ring -->
+  <circle cx="500" cy="500" r="400" fill="none" stroke="#c9a77e" stroke-width="1.5"/>
+
+  <!-- Quiet markers at 9 and 3 o'clock where the text frame ends -->
+  <circle cx="100" cy="500" r="3.5" fill="#c9a77e"/>
+  <circle cx="900" cy="500" r="3.5" fill="#c9a77e"/>
+
+  <!-- Wrapping text, lighter, more letter-spacing, only on the top arc -->
+  <text font-family="'IBM Plex Mono', ui-monospace, Menlo, monospace" font-size="36" font-weight="400" fill="#c9a77e" letter-spacing="18">
+    <textPath href="#seal-top" startOffset="50%" text-anchor="middle">VERDIKT LABS · EST · 2026</textPath>
+  </text>
+
+  <!-- Center letter -->
+  <text x="500" y="660" text-anchor="middle" font-family="'Instrument Serif', Georgia, serif" font-size="480" font-weight="400" fill="#e6e3dc">V</text>
+</svg>
