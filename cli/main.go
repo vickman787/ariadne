@@ -12,7 +12,10 @@ import (
 	"os"
 )
 
-const defaultRealm = "gno.land/r/ariadne"
+const (
+	defaultRealm  = "gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne"
+	defaultRemote = "https://rpc.onyx.testnets.gno.land:443"
+)
 
 func main() {
 	if len(os.Args) < 2 {
@@ -42,7 +45,7 @@ Usage:
 
 Flags for `+"`check`"+`:
     -realm path       Ariadne realm path (default `+defaultRealm+`)
-    -remote url       Tendermint RPC endpoint (default https://rpc.gno.land:443)
+    -remote url       Tendermint RPC endpoint (default `+defaultRemote+`)
     -json             machine-readable output; exit 0 even when imports are behind
     -no-color         never emit ANSI colors
     -no-cache         skip the local-cache mismatch check
@@ -54,7 +57,7 @@ Flags for `+"`refresh`"+`:
 func cmdCheck(args []string) int {
 	fs := flag.NewFlagSet("check", flag.ExitOnError)
 	realm := fs.String("realm", defaultRealm, "ariadne realm path")
-	remote := fs.String("remote", "https://rpc.gno.land:443", "Tendermint RPC endpoint")
+	remote := fs.String("remote", defaultRemote, "Tendermint RPC endpoint")
 	asJSON := fs.Bool("json", false, "machine-readable output")
 	noColor := fs.Bool("no-color", false, "disable ANSI colors")
 	noCache := fs.Bool("no-cache", false, "skip local-cache mismatch check")

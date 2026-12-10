@@ -37,6 +37,13 @@ var (
 	flagHealthz   = flag.String("healthz", "", "optional path to write a plaintext healthz file after each successful sync")
 )
 
+// Mirror of the realm's hard limits (realm/ariadne/registry.gno). Kept
+// local so the crawler can reject known-bad inputs without spending gas.
+const (
+	maxPackagePathLenLocal = 256
+	maxImportsLocal        = 64
+)
+
 func main() {
 	flag.Parse()
 	if *flagInterval <= 0 {
@@ -94,47 +101,12 @@ func run() error {
 		}
 	}
 
-	submitted, skipped := 0, 0
-	for i, p := range paths {
-		if *flagLimit > 0 && i >= *flagLimit {
-			break
-		}
-		if !strings.HasPrefix(p, "gno.land/") {
-			skipped++
-			continue
-		}
-		files, err := fetchPackageFiles(cli, p)
-		if err != nil {
-			log.Printf("skip %s: %v", p, err)
-			skipped++
-			continue
-		}
-		hash := hashFiles(files)
-		prev, seen := st.Packages[p]
-		if seen && prev.Hash == hash {
-			skipped++
-			continue
-		}
-
-		imports, err := parseImports(files)
-		if err != nil {
-			log.Printf("skip %s: %v", p, err)
-			skipped++
-			continue
-		}
-
-		if *flagFromBlock > 0 && height < *flagFromBlock {
-			skipped++
-			continue
-		}
-
-		deployer := "" // discovering the deployer needs tx-indexer; left blank in M3
-		err = sub.Upsert(p, derivedKind(p), strings.Join(imports, ","), deployer, height)
-		if err != nil {
-			return fmt.Errorf("Upsert %s: %w", p, err)
-		}
-		st.Packages[p] = &stateEntry{Hash: hash, Block: height}
-		submitted++
+	fetch := func(path string) (map[string]string, error) {
+		return fetchPackageFiles(cli, path)
+	}
+	submitted, skipped, failed, err := syncPackages(paths, fetch, sub, st, height, *flagLimit, *flagFromBlock)
+	if err != nil {
+		return err
 	}
 
 	st.LastSyncedBlock = height
@@ -145,16 +117,96 @@ func run() error {
 		return fmt.Errorf("state save: %w", err)
 	}
 
-	log.Printf("submitted=%d skipped=%d state=%s", submitted, skipped, st.Path)
+	log.Printf("submitted=%d skipped=%d failed=%d state=%s", submitted, skipped, failed, st.Path)
 	if dry != nil {
 		fmt.Fprint(os.Stdout, dry.String())
 	}
 	if *flagHealthz != "" {
 		if err := os.MkdirAll(filepath.Dir(*flagHealthz), 0o755); err == nil {
 			_ = os.WriteFile(*flagHealthz,
-				[]byte(fmt.Sprintf("ok block=%d submitted=%d skipped=%d\n", height, submitted, skipped)),
+				[]byte(fmt.Sprintf("ok block=%d submitted=%d skipped=%d failed=%d\n", height, submitted, skipped, failed)),
 				0o644)
 		}
 	}
 	return nil
+}
+
+// syncPackages drives the per-package Upsert loop against a submitter.
+// Split out of run() so it can be tested without an RPC client.
+//
+// Resilience rules:
+//   - A single failed Upsert does not abort the run; it is logged, counted
+//     and the loop continues. The package is NOT written to state, so it
+//     is retried on the next tick.
+//   - If every attempted Upsert fails (nothing submitted, nothing skipped
+//     by validation), that is almost always a config problem and returns
+//     an error so SetSyncedBlock is NOT called on a dead chain.
+func syncPackages(
+	paths []string,
+	fetch func(path string) (map[string]string, error),
+	sub submitter,
+	st *state,
+	height int64,
+	limit int,
+	fromBlock int64,
+) (submitted, skipped, failed int, err error) {
+	for i, p := range paths {
+		if limit > 0 && i >= limit {
+			break
+		}
+		if !strings.HasPrefix(p, "gno.land/") {
+			skipped++
+			continue
+		}
+		// Pre-validate against the realm's hard limits
+		// (realm/ariadne/registry.gno) so known-bad inputs never spend gas.
+		if len(p) > maxPackagePathLenLocal {
+			log.Printf("skip %s: path length %d exceeds %d", p, len(p), maxPackagePathLenLocal)
+			skipped++
+			continue
+		}
+		files, ferr := fetch(p)
+		if ferr != nil {
+			log.Printf("skip %s: %v", p, ferr)
+			skipped++
+			continue
+		}
+		hash := hashFiles(files)
+		prev, seen := st.Packages[p]
+		if seen && prev.Hash == hash {
+			skipped++
+			continue
+		}
+
+		imports, perr := parseImports(files)
+		if perr != nil {
+			log.Printf("skip %s: %v", p, perr)
+			skipped++
+			continue
+		}
+		if len(imports) > maxImportsLocal {
+			log.Printf("skip %s: %d imports exceeds realm limit %d", p, len(imports), maxImportsLocal)
+			skipped++
+			continue
+		}
+
+		if fromBlock > 0 && height < fromBlock {
+			skipped++
+			continue
+		}
+
+		deployer := "" // discovering the deployer needs tx-indexer; left blank in M3
+		if uerr := sub.Upsert(p, derivedKind(p), strings.Join(imports, ","), deployer, height); uerr != nil {
+			log.Printf("upsert failed %s: %v", p, uerr)
+			failed++
+			continue
+		}
+		st.Packages[p] = &stateEntry{Hash: hash, Block: height}
+		submitted++
+	}
+
+	if submitted == 0 && failed > 0 {
+		err = fmt.Errorf("all %d upserts failed: check -remote, -chain-id and that the key is the realm's indexer", failed)
+	}
+	return
 }

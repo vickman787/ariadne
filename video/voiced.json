@@ -1,0 +1,57 @@
+{
+  "title": "Ariadne \u2014 Dependency Tracker for gno.land",
+  "url": "https://ariadne.verdiktlabs.site",
+  "background": "#f6f6f4",
+  "accent": "#1a1a1a",
+  "width": 1920,
+  "height": 1080,
+  "fps": 30,
+  "caption_band": 120,
+  "scenes": [
+    {
+      "id": "intro",
+      "chapter": "THE PROBLEM",
+      "video": "C:\\Projects\\Ariadne\\video\\private-media\\browser.webm",
+      "start": 0.0,
+      "end": 32.0,
+      "narration": "Gno dot land has a package problem. When your realm imports a dependency, nothing tells you which version is newest. There is no index of what exists. And the gno tool caches that dependency locally, and never revalidates. You build against a copy that may be weeks behind the one on chain, and you don't find out until you deploy. Ariadne solves all three.",
+      "audio": "C:\\Projects\\Ariadne\\video\\private-media\\voice\\voice-000.wav"
+    },
+    {
+      "id": "most-imported",
+      "chapter": "THE LIVE INDEX",
+      "video": "C:\\Projects\\Ariadne\\video\\private-media\\browser.webm",
+      "start": 32.5,
+      "end": 56.0,
+      "narration": "This page is a gno realm. No server, no javascript. A crawler reads every package on the Onyx testnet, parses the imports with Go's parser, and pushes them into the realm as signed transactions. You see live counts. The most-imported ranking is cheap to compute because the registry is dual-indexed.",
+      "audio": "C:\\Projects\\Ariadne\\video\\private-media\\voice\\voice-001.wav"
+    },
+    {
+      "id": "pkg-detail",
+      "chapter": "PACKAGE DETAIL",
+      "video": "C:\\Projects\\Ariadne\\video\\private-media\\browser.webm",
+      "start": 56.5,
+      "end": 83.0,
+      "narration": "Click into any package to see what it imports, who imports it, and where its version family stands. The imports column tells you at a glance which of your dependencies are still current. Every row is a one-click walk through the dependency graph.",
+      "audio": "C:\\Projects\\Ariadne\\video\\private-media\\voice\\voice-002.wav"
+    },
+    {
+      "id": "check",
+      "chapter": "CHECK BEFORE YOU DEPLOY",
+      "video": "C:\\Projects\\Ariadne\\video\\private-media\\browser.webm",
+      "start": 83.5,
+      "end": 109.0,
+      "narration": "The check route is the one line you want in your continuous integration. Point it at a realm, and the page tells you whether every import is on the latest version, and which hop takes you to a stale one. If anything is behind, you find out before you deploy, not after.",
+      "audio": "C:\\Projects\\Ariadne\\video\\private-media\\voice\\voice-003.wav"
+    },
+    {
+      "id": "web-app",
+      "chapter": "ARIADNE DOT VERDIKTLABS DOT SITE",
+      "video": "C:\\Projects\\Ariadne\\video\\private-media\\webapp-v2.webm",
+      "start": 1.0,
+      "end": 34.0,
+      "narration": "The same data, wrapped in a static web app. No backend. Design tokens, Adena wallet for follow and unfollow, deployable anywhere that serves HTML. Ariadne \u2014 live on Onyx testnet now. Open the repo on github dot com slash vickman787 slash ariadne.",
+      "audio": "C:\\Projects\\Ariadne\\video\\private-media\\voice\\voice-004.wav"
+    }
+  ]
+}

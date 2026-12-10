@@ -46,7 +46,8 @@
           <div id="nv"><span class="spinner"></span> <span class="muted">loading…</span></div>
         </section>
         <section class="card">
-          <h2>Most imported</h2>
+          <h2>Most imported packages</h2>
+          <p class="muted" style="margin:-4px 0 12px;font-size:13px">Standard library excluded.</p>
           <div id="mi"><span class="spinner"></span> <span class="muted">loading…</span></div>
         </section>
       </div>
@@ -63,13 +64,13 @@
     <footer class="footer">
       <div class="container" style="display:flex;justify-content:space-between;width:100%">
         <span>Reads public chain data from gno.land · Not affiliated with Gno.land</span>
-        <span><a href="https://github.com/">GitHub</a> · <a href="https://docs.gno.land">Docs</a></span>
+        <span><a href="https://github.com/vickman787/ariadne" target="_blank" rel="noopener">GitHub</a> · <a href="docs.html">Docs</a></span>
       </div>
     </footer>
   </main>
 
   <script type="module">
-    import { qEvalJSON, renderHeader, fmtNumber, esc } from './app.js';
+    import { qEvalJSON, renderHeader, fmtNumber, esc, isStdlib } from './app.js';
 
     renderHeader('Explore');
 
@@ -106,9 +107,14 @@
     }
 
     async function loadMostImported() {
-      const rows = await qEvalJSON('MostImported(10)') || [];
+      // Pull extra rows so there's plenty left after dropping stdlib.
+      const raw = await qEvalJSON('MostImported(50)') || [];
+      const rows = raw.filter(r => !isStdlib(r.path)).slice(0, 10);
       const el = document.getElementById('mi');
-      if (!rows.length) { el.innerHTML = '<p class="empty">Nothing yet.</p>'; return; }
+      if (!rows.length) {
+        el.innerHTML = '<p class="empty">No package imports indexed yet.</p>';
+        return;
+      }
       const max = rows[0]?.count || 1;
       el.innerHTML = `
         <div class="table-wrap"><table>

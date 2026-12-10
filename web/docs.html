@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Docs · Ariadne</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    .docs-wrap { max-width: 820px; margin: 0 auto; padding: 32px 24px 80px; }
+    .docs-wrap h1 { font-family: 'Inter Tight', system-ui, sans-serif; font-size: 44px; margin: 0 0 8px; letter-spacing: -0.015em; }
+    .docs-wrap h2 { font-family: 'Inter Tight', system-ui, sans-serif; font-size: 26px; margin: 48px 0 12px; letter-spacing: -0.01em; }
+    .docs-wrap h3 { font-family: 'Inter Tight', system-ui, sans-serif; font-size: 18px; margin: 32px 0 8px; }
+    .docs-wrap p, .docs-wrap li { line-height: 1.65; color: var(--ink-1, #1a1a1a); }
+    .docs-wrap .muted { color: var(--ink-2, #555); }
+    .docs-wrap code { font-family: 'IBM Plex Mono', ui-monospace, monospace; background: var(--bg-2, #efeeea); padding: 2px 6px; border-radius: 4px; font-size: 0.92em; }
+    .docs-wrap pre { background: #1a1a1a; color: #eceae5; padding: 16px 18px; border-radius: 10px; overflow-x: auto; font-size: 13.5px; line-height: 1.55; }
+    .docs-wrap pre code { background: transparent; color: inherit; padding: 0; font-size: inherit; }
+    .docs-wrap a { color: var(--ink-1, #1a1a1a); text-decoration: underline; text-decoration-color: rgba(0,0,0,0.25); text-underline-offset: 3px; }
+    .docs-wrap a:hover { text-decoration-color: rgba(0,0,0,0.9); }
+    .docs-wrap table { border-collapse: collapse; width: 100%; margin: 16px 0; font-size: 14px; }
+    .docs-wrap th, .docs-wrap td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line, #e3e2dd); }
+    .docs-wrap th { color: var(--ink-2, #555); font-weight: 500; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; }
+    .toc { background: var(--bg-2, #efeeea); border-radius: 10px; padding: 18px 22px; margin: 24px 0 32px; }
+    .toc ol { margin: 0; padding-left: 20px; }
+    .toc li { padding: 2px 0; }
+    .toc a { text-decoration: none; }
+    .toc a:hover { text-decoration: underline; }
+    .lead { font-size: 18px; line-height: 1.55; color: var(--ink-1, #1a1a1a); margin: 0 0 24px; max-width: 65ch; }
+    .tag-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 24px; }
+    .tag { display: inline-block; font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: var(--bg-2, #efeeea); color: var(--ink-1); padding: 4px 10px; border-radius: 999px; }
+  </style>
+</head>
+<body>
+  <header class="site-header"></header>
+
+  <main class="docs-wrap">
+    <h1>Ariadne documentation</h1>
+    <p class="lead">
+      A dependency and version tracker for <a href="https://gno.land">gno.land</a>.
+      Ariadne records what every realm and package imports, who imports it, and
+      when a newer version of a family ships — so you can upgrade before something
+      breaks.
+    </p>
+    <div class="tag-row">
+      <span class="tag">Onyx testnet</span>
+      <span class="tag">onyx-1</span>
+      <span class="tag">MIT</span>
+      <span class="tag">v0.1</span>
+    </div>
+
+    <div class="toc">
+      <ol>
+        <li><a href="#problem">The problem</a></li>
+        <li><a href="#pieces">What ships</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#addresses">Live addresses</a></li>
+        <li><a href="#cli">The CLI</a></li>
+        <li><a href="#api">Realm API</a></li>
+        <li><a href="#trust">Trust model</a></li>
+        <li><a href="#local">Run it locally</a></li>
+        <li><a href="#limits">Limits &amp; roadmap</a></li>
+      </ol>
+    </div>
+
+    <h2 id="problem">The problem</h2>
+    <p>Gno.land has three overlapping package problems:</p>
+    <ul>
+      <li><strong>Discovery.</strong> You learn a package's path from reading someone else's realm. There is no index of what exists.</li>
+      <li><strong>Versioning.</strong> Families use <code>/vN</code> suffixes, but nothing tells you which <code>/vN</code> is newest, or which realms are still on an older one.</li>
+      <li><strong>Stale local cache.</strong> The <code>gno</code> tool caches on-chain dependencies under <code>~/.config/gno/pkg/mod/</code> and never revalidates them. Every local build stays on the old copy until the directory is deleted by hand.</li>
+    </ul>
+    <p>Ariadne makes all three visible.</p>
+
+    <h2 id="pieces">What ships</h2>
+    <table>
+      <thead><tr><th>Piece</th><th>Lives in</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Realm</td>
+          <td><code>realm/ariadne/</code></td>
+          <td>Persistent <code>avl.Tree</code> storage, idempotent <code>Upsert</code> with stale-edge removal, five Markdown render routes, eight JSON reads, <code>Follow</code> / <code>Unfollow</code>.</td>
+        </tr>
+        <tr>
+          <td>Crawler</td>
+          <td><code>crawler/</code></td>
+          <td>Static Go binary. Walks <code>vm/qpaths</code>, pulls source with <code>vm/qfile</code>, parses imports with <code>go/parser</code>, hashes for idempotency, submits signed <code>Upsert</code> transactions. 10-minute loop.</td>
+        </tr>
+        <tr>
+          <td>CLI</td>
+          <td><code>cli/</code></td>
+          <td><code>ariadne check [dir]</code> reads <code>gnomod.toml</code> + <code>.gno</code> files, consults the realm per import, prints a coloured table, flags stale cache copies, exits <code>1</code> if anything is behind.</td>
+        </tr>
+        <tr>
+          <td>Web</td>
+          <td><code>web/</code></td>
+          <td>Four static HTML pages (Explore, Package, Watchlist, Graph). No build step. Adena for Follow/Unfollow.</td>
+        </tr>
+        <tr>
+          <td>VPS</td>
+          <td><code>deploy/vps/</code></td>
+          <td>Dockerfile + Compose. Isolated private network, read-only root FS, capabilities dropped, no public ports — crawler is outbound-only.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2 id="how">How it works</h2>
+    <pre><code>         ┌──────────────┐   reads chain   ┌──────────────────────┐
+         │ crawler (Go) │ ──────────────▶ │ gno.land node / RPC  │
+         │  off-chain   │                 └──────────────────────┘
+         └──────┬───────┘
+                │ gnokey maketx call (indexer key)
+                ▼
+         ┌──────────────────────────┐  Render()  ┌────────────┐
+         │  realm  r/&lt;addr&gt;/ariadne │ ─────────▶ │   gnoweb   │
+         │  registry + graph + subs │            └────────────┘
+         └──────┬───────────────────┘
+                │ vm/qeval, vm/qfile
+          ┌─────┴─────┐
+          ▼           ▼
+     ┌─────────┐  ┌────────────┐
+     │   CLI   │  │  web app   │
+     │   (Go)  │  │  + Adena   │
+     └─────────┘  └────────────┘</code></pre>
+
+    <h2 id="addresses">Live addresses</h2>
+    <table>
+      <thead><tr><th>What</th><th>Where</th></tr></thead>
+      <tbody>
+        <tr><td>Chain</td><td><code>onyx-1</code></td></tr>
+        <tr><td>Realm path</td><td><code>gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne</code></td></tr>
+        <tr><td>Gnoweb page</td><td><a href="https://gnoweb.onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne:" target="_blank" rel="noopener">gnoweb.onyx.testnets.gno.land/r/g177…/ariadne:</a></td></tr>
+        <tr><td>Static web app</td><td><a href="https://ariadne.verdiktlabs.site">ariadne.verdiktlabs.site</a></td></tr>
+        <tr><td>RPC endpoint</td><td><code>https://rpc.onyx.testnets.gno.land:443</code></td></tr>
+        <tr><td>Source</td><td><a href="https://github.com/vickman787/ariadne" target="_blank" rel="noopener">github.com/vickman787/ariadne</a></td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="cli">The CLI</h2>
+    <p>From the project root:</p>
+    <pre><code>cd cli
+go build -o ariadne.exe .
+.\ariadne.exe check . `
+  -realm gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne `
+  -remote https://rpc.onyx.testnets.gno.land:443</code></pre>
+    <p>The output is a coloured table with one row per import. A <code>✗</code>
+    in red means Ariadne has seen a newer version of that import's family —
+    the <em>available</em> column names it. Exit code is <code>1</code> if
+    anything is behind, so this drops into CI without changes.</p>
+    <p>If any entry's local cache differs from the on-chain source, the CLI
+    prints a stale-cache footer with the exact <code>ariadne refresh &lt;path&gt;</code>
+    command that will fix it.</p>
+
+    <h2 id="api">Realm API</h2>
+    <p>All read-only JSON reads live on <code>vm/qeval</code>. Call them with
+    gnokey:</p>
+    <pre><code>gnokey query vm/qeval `
+  -data "gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne.Stats()" `
+  -remote https://rpc.onyx.testnets.gno.land:443</code></pre>
+    <table>
+      <thead><tr><th>Function</th><th>Returns</th></tr></thead>
+      <tbody>
+        <tr><td><code>Stats()</code></td><td><code>{ packages, links, families, lastSyncedBlock }</code></td></tr>
+        <tr><td><code>GetPackage(path)</code></td><td>The package record, or <code>null</code>.</td></tr>
+        <tr><td><code>GetFamily(base)</code></td><td>Sorted versions, plus <em>latest</em>.</td></tr>
+        <tr><td><code>Check(realmPath)</code></td><td>Per-import status, up to depth 3.</td></tr>
+        <tr><td><code>ImportedBy(path, offset, limit)</code></td><td>Paged list of importers.</td></tr>
+        <tr><td><code>MostImported(limit)</code></td><td>Top-N most-imported packages.</td></tr>
+        <tr><td><code>NewVersions(limit)</code></td><td>Recent family upgrades.</td></tr>
+        <tr><td><code>Followers(family)</code> / <code>Following(addr)</code></td><td>Dual-indexed subscribers.</td></tr>
+      </tbody>
+    </table>
+    <p>Writes are restricted: <code>Upsert</code> and <code>SetSyncedBlock</code>
+    panic if the caller is not the address set by <code>SetIndexer</code>.
+    <code>Follow</code> and <code>Unfollow</code> are open to any valid address.</p>
+
+    <h2 id="trust">Trust model</h2>
+    <p>A realm cannot read other packages' source by itself, so the crawler
+    pushes the data. One address — set once by the deployer with
+    <code>SetIndexer</code> — is the only one allowed to write graph data.
+    Every other <code>Upsert</code> panics with <code>ariadne: not indexer</code>.</p>
+    <p>Anyone can re-run the open-source crawler and compare results. The code
+    is MIT. State lives on chain.</p>
+
+    <h2 id="local">Run it locally</h2>
+    <p>Install Go (<code>winget install GoLang.Go</code>), clone
+    <a href="https://github.com/gnolang/gno" target="_blank" rel="noopener">gnolang/gno</a>, and build the five tools:</p>
+    <pre><code>go install `
+  ./gnovm/cmd/gno `
+  ./gno.land/cmd/gnokey `
+  ./gno.land/cmd/gnoland `
+  ./gno.land/cmd/gnoweb
+cd contribs\gnodev ; go install .</code></pre>
+    <p>Then from the project root:</p>
+    <pre><code>scripts\test-realm.ps1 -v          # 26 realm tests
+cd crawler  ; go test ./...        # 8 crawler tests
+cd ..\cli   ; go test ./...        # 7 CLI tests</code></pre>
+    <p>Total: <strong>41 passing</strong>.</p>
+
+    <h2 id="limits">Limits &amp; roadmap</h2>
+    <p><strong>Known limits.</strong></p>
+    <ul>
+      <li><code>ariadne check</code> depends on the realm having indexed the imports it looks up. A brand-new release the crawler hasn't seen shows as <em>unknown</em> rather than <em>up to date</em>.</li>
+      <li>The graph page draws one hop in each direction. A deeper walk is left for a future iteration.</li>
+      <li><code>vm/qpaths</code> on a very large chain returns every path in one blob. When that hits the node's response cap, the crawler will need to page by prefix.</li>
+    </ul>
+    <p><strong>Not shipped (planned).</strong></p>
+    <ul>
+      <li>Alert bot — the realm already emits <code>Follow</code>/<code>Unfollow</code> and <code>PackageUpserted</code> chain events; a tx-indexer subscriber is a straightforward next step.</li>
+      <li>A GitHub Action wrapping <code>ariadne check</code> for pull requests.</li>
+    </ul>
+
+    <p class="muted" style="margin-top:48px;font-size:13px;">
+      MIT licensed. Not affiliated with Gno.land.
+    </p>
+  </main>
+
+  <footer class="footer">
+    <div class="container" style="display:flex;justify-content:space-between;width:100%">
+      <span>Reads public chain data from gno.land · Not affiliated with Gno.land</span>
+      <span><a href="https://github.com/vickman787/ariadne" target="_blank" rel="noopener">GitHub</a> · <a href="docs.html">Docs</a></span>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { renderHeader } from './app.js';
+    renderHeader('docs');
+  </script>
+</body>
+</html>

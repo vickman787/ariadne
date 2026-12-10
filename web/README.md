@@ -9,7 +9,7 @@ static server (Caddy, GitHub Pages, `python -m http.server`).
 Edit `config.js`:
 
 ```js
-export const RPC_ENDPOINT = 'https://rpc.gno.land:443';
+export const RPC_ENDPOINT = 'https://rpc.onyx.testnets.gno.land:443';
 export const REALM = 'gno.land/r/<deployer>/ariadne';
 export const CHAIN_ID = 'onyx-1';
 ```

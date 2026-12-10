@@ -1,9 +1,9 @@
-# VPS setup (Ubuntu 24.04 ARM64, Docker, shared Caddy)
+# VPS setup (Ubuntu ARM64, Docker, shared Caddy)
 
-This document targets the same VPS the Styx project runs on: Ubuntu
-24.04 ARM64, Docker + Compose installed, a single Caddy container
-owning ports 80/443. Ariadne joins that host as another containerised
-app — isolated private network, no shared ports with Janus or Styx.
+This document targets an Ubuntu ARM64 VPS with Docker + Compose
+installed and a single Caddy container owning ports 80/443. Ariadne
+joins such a host as another containerised app — isolated private
+network, no shared ports with anything else running there.
 
 Ariadne's on-chain realm needs no server to render — `gnoweb` on the
 public gnoland node does that. The VPS is for the off-chain pieces:
@@ -31,8 +31,7 @@ The indexer key has **no funds and no powers beyond `Upsert` and
 beyond the ability to crawl until the deployer swaps `SetIndexer` to a
 new address.
 
-Never paste the indexer key's mnemonic into chat with Claude or any
-other assistant.
+Never paste the indexer key's mnemonic anywhere online.
 
 ## Step-by-step
 
@@ -57,9 +56,9 @@ That creates:
 ```
 
 No key is created yet and no container is started. Docker is **not**
-installed by this script — Styx's preparation notes record that the
-host already has it; if that changes, install it the way that host
-expects (apt / snap / Docker's convenience script).
+installed by this script; the host is assumed to have it already. If
+it doesn't, install it the way that host expects (apt / snap /
+Docker's convenience script).
 
 ### 2. Build the image
 
@@ -111,7 +110,7 @@ gnokey maketx call \
     -func SetIndexer \
     -args "<indexer-address-from-step-4>" \
     -gas-fee 1000000ugnot -gas-wanted 5000000 \
-    -chainid onyx-1 -remote https://rpc.gno.land:443 \
+    -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 \
     -broadcast -send "" ariadne-dev
 ```
 

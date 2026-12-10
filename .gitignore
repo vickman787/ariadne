@@ -1,8 +1,12 @@
 # build artifacts
 /crawler/crawler
 /crawler/crawler.exe
+/crawler/ariadne-crawler
+/crawler/ariadne-crawler.exe
 /cli/ariadne
 /cli/ariadne.exe
+/cli/cli
+/cli/cli.exe
 
 # local state
 state.json
@@ -30,3 +34,9 @@ vendor/
 node_modules/
 # claude code local config
 .claude/
+
+# demo video working set
+/video/private-media/
+/video/demo-delivery/
+/video/demo-delivery.work/
+/video/*.mp4

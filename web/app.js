@@ -121,6 +121,16 @@ export function esc(s) {
   }[c]));
 }
 
+// isStdlib mirrors realm/ariadne/versions.gno: stdlib imports have no
+// dot in their first path segment ("strings", "chain" are stdlib;
+// "gno.land/..." is not).
+export function isStdlib(imp) {
+  if (!imp) return false;
+  const i = imp.indexOf('/');
+  const first = i < 0 ? imp : imp.slice(0, i);
+  return !first.includes('.');
+}
+
 export function getQueryParam(name) {
   return new URLSearchParams(window.location.search).get(name);
 }

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Prepare the Ariadne VPS layout on the existing Ubuntu/ARM64 + Docker
-# host that already runs Janus / Styx (same host, same Caddy container,
-# different private network and loopback port).
+# Prepare the Ariadne VPS layout on an Ubuntu ARM64 + Docker host with
+# a single Caddy container owning ports 80/443. Ariadne runs on its own
+# private network — no shared ports with other apps on the host.
 #
 # Idempotent: re-running after you've already run it only fixes
 # anything that's drifted.
 #
-# Does NOT install Docker (the host already has it per the Styx
-# preparation notes) and does NOT touch Caddy. It only creates the
-# Ariadne directories under /opt/ariadne, seeds the env file from the
-# template, and sets ownership. Keys and env values stay yours.
+# Does NOT install Docker (the host is assumed to have it already) and
+# does NOT touch Caddy. It only creates the Ariadne directories under
+# /opt/ariadne, seeds the env file from the template, and sets
+# ownership. Keys and env values stay yours.
 
 set -euo pipefail
 
@@ -25,7 +25,7 @@ if [[ -z "$OPERATOR" || "$OPERATOR" == "root" ]]; then
 fi
 
 if ! command -v docker >/dev/null 2>&1; then
-	echo "docker not on PATH; Styx's preparation docs say this host already has it." >&2
+	echo "docker not on PATH; install it before running this script." >&2
 	exit 1
 fi
 
@@ -41,7 +41,7 @@ install -d -o "$OPERATOR" -g "$OPERATOR" -m 0755 /opt/ariadne/releases
 
 # UID/GID inside the container is 1000 — if the operator happens to be
 # a different numeric user, chown the bind mounts so the container can
-# write. (Styx docs expect 1000; most single-operator VPSes are that.)
+# write. (Most single-operator VPSes have operator UID 1000.)
 if [[ "$OWNER_UID" != "1000" || "$OWNER_GID" != "1000" ]]; then
 	echo "   operator is $OWNER_UID:$OWNER_GID — remapping /opt/ariadne/data + .gnokey to 1000:1000 for the container"
 	chown -R 1000:1000 /opt/ariadne/data /opt/ariadne/private/.gnokey
@@ -80,7 +80,7 @@ Setup complete. Finish by hand, in order:
          -pkgpath gno.land/r/<deployer-address>/ariadne \
          -func SetIndexer -args <ariadne-indexer-address> \
          -gas-fee 1000000ugnot -gas-wanted 5000000 \
-         -chainid onyx-1 -remote https://rpc.gno.land:443 \
+         -chainid onyx-1 -remote https://rpc.onyx.testnets.gno.land:443 \
          -broadcast -send "" ariadne-dev
 
   5. Build and start the container (from the repo root on the VPS):
