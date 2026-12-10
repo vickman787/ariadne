@@ -52,7 +52,7 @@ func TestSyncPackages_OneFailureKeepsGoing(t *testing.T) {
 	sub := &failingSubmitter{failOn: map[string]bool{"gno.land/p/b/mod/v0": true}}
 	st := &state{Packages: map[string]*stateEntry{}, TickCount: 1}
 
-	submitted, unchanged, skipped, failed, err := syncPackages(paths, fakeFetch(files), sub, st, 100, 0, 0)
+	submitted, unchanged, skipped, failed, _, err := syncPackages(paths, fakeFetch(files), sub, st, 100, 0, 0)
 	if err != nil {
 		t.Fatalf("unexpected top-level error: %v", err)
 	}
@@ -105,7 +105,7 @@ func TestSyncPackages_AllFailuresReturnError(t *testing.T) {
 	}}
 	st := &state{Packages: map[string]*stateEntry{}, TickCount: 1}
 
-	_, _, _, failed, err := syncPackages(paths, fakeFetch(files), sub, st, 100, 0, 0)
+	_, _, _, failed, _, err := syncPackages(paths, fakeFetch(files), sub, st, 100, 0, 0)
 	if err == nil {
 		t.Fatal("expected error when every upsert fails with no healthy baseline")
 	}
@@ -123,7 +123,7 @@ func TestSyncPackages_SkipsOverLengthPath(t *testing.T) {
 	sub := &failingSubmitter{failOn: map[string]bool{}}
 	st := &state{Packages: map[string]*stateEntry{}}
 
-	submitted, _, skipped, failed, err := syncPackages(paths, fakeFetch(nil), sub, st, 1, 0, 0)
+	submitted, _, skipped, failed, _, err := syncPackages(paths, fakeFetch(nil), sub, st, 1, 0, 0)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -148,7 +148,7 @@ func TestSyncPackages_SkipsOverImportLimit(t *testing.T) {
 	sub := &failingSubmitter{failOn: map[string]bool{}}
 	st := &state{Packages: map[string]*stateEntry{}}
 
-	submitted, _, skipped, _, err := syncPackages(paths, fakeFetch(files), sub, st, 1, 0, 0)
+	submitted, _, skipped, _, _, err := syncPackages(paths, fakeFetch(files), sub, st, 1, 0, 0)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -182,7 +182,7 @@ func TestSyncPackages_UnchangedPlusFailureIsNotAllFailed(t *testing.T) {
 		TickCount: 7, // past the failureBackoffTicks window
 	}
 
-	submitted, unchanged, _, failed, err := syncPackages(paths, fakeFetch(files), sub, st, 100, 0, 0)
+	submitted, unchanged, _, failed, _, err := syncPackages(paths, fakeFetch(files), sub, st, 100, 0, 0)
 	if err != nil {
 		t.Fatalf("one failing package alongside an unchanged one must not return error, got: %v", err)
 	}
@@ -216,7 +216,7 @@ func TestSyncPackages_PermanentlyFailingPackageBacksOff(t *testing.T) {
 		Packages:  map[string]*stateEntry{good: {Hash: goodHash, Block: 99}},
 		TickCount: 1,
 	}
-	_, _, _, failed1, err := syncPackages([]string{good, bad}, fakeFetch(files), sub, st, 100, 0, 0)
+	_, _, _, failed1, _, err := syncPackages([]string{good, bad}, fakeFetch(files), sub, st, 100, 0, 0)
 	if err != nil {
 		t.Fatalf("tick 1 unexpected error: %v", err)
 	}
@@ -232,7 +232,7 @@ func TestSyncPackages_PermanentlyFailingPackageBacksOff(t *testing.T) {
 	// attempts list is length 1 (the good package).
 	callsBefore := len(sub.upserts)
 	st.TickCount = 2
-	submitted, unchanged, _, failed2, err := syncPackages([]string{good, bad}, fakeFetch(files), sub, st, 101, 0, 0)
+	submitted, unchanged, _, failed2, _, err := syncPackages([]string{good, bad}, fakeFetch(files), sub, st, 101, 0, 0)
 	if err != nil {
 		t.Fatalf("tick 2 unexpected error: %v", err)
 	}
@@ -266,7 +266,7 @@ func TestSyncPackages_BackoffExpiresRetries(t *testing.T) {
 		},
 		TickCount: 1 + failureBackoffTicks, // exactly at the boundary
 	}
-	_, _, _, failed, err := syncPackages([]string{bad}, fakeFetch(files), sub, st, 110, 0, 0)
+	_, _, _, failed, _, err := syncPackages([]string{bad}, fakeFetch(files), sub, st, 110, 0, 0)
 	// Only path fails and no healthy baseline -> error. We only care
 	// that it tried.
 	if err == nil {
@@ -281,5 +281,87 @@ func TestSyncPackages_BackoffExpiresRetries(t *testing.T) {
 	}
 	if entry.LastFailTick != st.TickCount {
 		t.Errorf("LastFailTick = %d, want %d", entry.LastFailTick, st.TickCount)
+	}
+}
+
+// TestSyncPackages_DiscoversNonStdlibImports: a package whose imports
+// include a non-stdlib path that is neither in the run's paths list
+// nor in state is returned in `discovered` so run() can crawl it on a
+// second pass. Stdlib imports are NOT discovered.
+func TestSyncPackages_DiscoversNonStdlibImports(t *testing.T) {
+	root := "gno.land/p/root/mod/v0"
+	files := map[string]map[string]string{
+		root: {"r.gno": `package mod
+import (
+	"strings"
+	"gno.land/p/nt/avl/v0"
+	"gno.land/p/nt/ufmt/v0"
+)
+var _ = strings.ToUpper("x")
+var _ = avl.Tree{}
+var _ = ufmt.Sprintf("%s","x")
+`},
+	}
+	sub := &failingSubmitter{failOn: map[string]bool{}}
+	st := &state{Packages: map[string]*stateEntry{}, TickCount: 1}
+	submitted, _, _, _, discovered, err := syncPackages([]string{root}, fakeFetch(files), sub, st, 10, 0, 0)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if submitted != 1 {
+		t.Fatalf("submitted = %d, want 1", submitted)
+	}
+	want := map[string]bool{
+		"gno.land/p/nt/avl/v0":  true,
+		"gno.land/p/nt/ufmt/v0": true,
+	}
+	if len(discovered) != 2 {
+		t.Errorf("discovered = %v, want 2 entries", discovered)
+	}
+	for _, d := range discovered {
+		if !want[d] {
+			t.Errorf("unexpected discovered path: %s", d)
+		}
+		if d == "strings" {
+			t.Errorf("stdlib %q must not be discoverable", d)
+		}
+	}
+}
+
+// TestSyncPackages_DiscoveryDeDupes: an import that is already in state
+// or already in the run's paths list is NOT returned in discovered,
+// so run() won't crawl it twice.
+func TestSyncPackages_DiscoveryDeDupes(t *testing.T) {
+	root := "gno.land/p/root/mod/v0"
+	already := "gno.land/p/already/mod/v0"  // in state
+	inPaths := "gno.land/p/inpaths/mod/v0"  // in the run's paths list
+	fresh := "gno.land/p/fresh/mod/v0"       // should be discovered
+	files := map[string]map[string]string{
+		root: {"r.gno": `package mod
+import (
+	"gno.land/p/already/mod/v0"
+	"gno.land/p/inpaths/mod/v0"
+	"gno.land/p/fresh/mod/v0"
+)
+var _ = already.X
+var _ = inpaths.X
+var _ = fresh.X
+`},
+		inPaths: {"i.gno": "package mod\nvar X = 1\n"},
+	}
+	sub := &failingSubmitter{failOn: map[string]bool{}}
+	alreadyHash := hashFiles(files[root]) // any stable hash — just need presence in state
+	st := &state{
+		Packages: map[string]*stateEntry{
+			already: {Hash: alreadyHash, Block: 1},
+		},
+		TickCount: 1,
+	}
+	_, _, _, _, discovered, err := syncPackages([]string{root, inPaths}, fakeFetch(files), sub, st, 10, 0, 0)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if len(discovered) != 1 || discovered[0] != fresh {
+		t.Errorf("discovered = %v, want [%s]", discovered, fresh)
 	}
 }

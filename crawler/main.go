@@ -15,6 +15,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -111,9 +112,27 @@ func run() error {
 		return fetchPackageFiles(cli, path)
 	}
 	st.TickCount++
-	submitted, unchanged, skipped, failed, err := syncPackages(paths, fetch, sub, st, height, *flagLimit, *flagFromBlock)
+	submitted, unchanged, skipped, failed, discovered, err := syncPackages(paths, fetch, sub, st, height, *flagLimit, *flagFromBlock)
 	if err != nil {
 		return err
+	}
+	// Auto-discovery: some packages (notably genesis ones like
+	// gno.land/p/nt/avl/v0) are imported by many realms but are not
+	// returned by vm/qpaths on the user realms. Any non-stdlib import
+	// we've seen but can't find in state gets one extra crawl pass this
+	// tick. We do NOT recurse on *their* imports — the next tick picks
+	// those up — so discovery is bounded.
+	if len(discovered) > 0 && *flagLimit == 0 {
+		log.Printf("auto-discovery: trying %d imports not listed by vm/qpaths", len(discovered))
+		ds, du, dsk, df, _, derr := syncPackages(discovered, fetch, sub, st, height, 0, *flagFromBlock)
+		if derr != nil {
+			// Discovery failing shouldn't mask a successful main pass.
+			log.Printf("auto-discovery: %v", derr)
+		}
+		submitted += ds
+		unchanged += du
+		skipped += dsk
+		failed += df
 	}
 
 	st.LastSyncedBlock = height
@@ -173,7 +192,14 @@ func syncPackages(
 	height int64,
 	limit int,
 	fromBlock int64,
-) (submitted, unchanged, skipped, failed int, err error) {
+) (submitted, unchanged, skipped, failed int, discovered []string, err error) {
+	// Set of paths already in this run, so discovery doesn't re-queue
+	// things the main pass is about to touch.
+	inRun := make(map[string]struct{}, len(paths))
+	for _, p := range paths {
+		inRun[p] = struct{}{}
+	}
+	discoveredSet := map[string]struct{}{}
 	for i, p := range paths {
 		if limit > 0 && i >= limit {
 			break
@@ -226,6 +252,23 @@ func syncPackages(
 			continue
 		}
 
+		// Collect non-stdlib imports that we've never seen as a package.
+		// They'll be crawled in a second pass by run(), so that packages
+		// like gno.land/p/nt/avl/v0 (imported by many realms but not
+		// listed by vm/qpaths on user realms) still get indexed.
+		for _, imp := range imports {
+			if !isDiscoverable(imp) {
+				continue
+			}
+			if _, already := inRun[imp]; already {
+				continue
+			}
+			if _, inState := st.Packages[imp]; inState {
+				continue
+			}
+			discoveredSet[imp] = struct{}{}
+		}
+
 		if fromBlock > 0 && height < fromBlock {
 			skipped++
 			continue
@@ -255,5 +298,25 @@ func syncPackages(
 	if submitted == 0 && unchanged == 0 && failed > 0 {
 		err = fmt.Errorf("all %d upserts failed and no package was in a known-good state: check -remote, -chain-id and that the key is the realm's indexer", failed)
 	}
+	discovered = make([]string, 0, len(discoveredSet))
+	for p := range discoveredSet {
+		discovered = append(discovered, p)
+	}
+	sort.Strings(discovered)
 	return
+}
+
+// isDiscoverable says whether an import path is one the crawler should
+// attempt to crawl on its own. Stdlib paths (no dot in the first path
+// segment: "strings", "crypto/sha256") are owned by gno itself and are
+// never upserted. A gno.land/... path is fair game.
+func isDiscoverable(path string) bool {
+	if path == "" {
+		return false
+	}
+	first := path
+	if slash := strings.IndexByte(path, '/'); slash >= 0 {
+		first = path[:slash]
+	}
+	return strings.Contains(first, ".")
 }

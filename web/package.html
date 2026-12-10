@@ -80,7 +80,12 @@
       const p = await qEvalJSON(`GetPackage(${JSON.stringify(path)})`);
       const meta = document.getElementById('meta');
       if (!p) {
-        meta.innerHTML = '<p class="empty">The crawler has not yet seen this package.</p>';
+        meta.innerHTML = `<p class="empty">
+          The crawler hasn't recorded this package itself yet &mdash; this happens for
+          genesis packages (e.g. <span class="mono">gno.land/p/nt/*</span>) that
+          aren't listed by the chain's package index. If other indexed packages
+          import it, you'll still see them under <strong>Imported by</strong> below.
+        </p>`;
         return null;
       }
       const chips = [

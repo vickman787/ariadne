@@ -33,11 +33,11 @@ Everything below runs against the deployed instance on Onyx testnet.
 2. **Realm on Onyx (gnoweb):**
    https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne
 3. **A package page on chain:**
-   https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne:pkg/gno.land/p/nt/avl/v0
+   https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne:pkg/gno.land/p/g14h2gg3epk9g5n3xyl0xehnky0tpcv53avgphfp/realmpulse/v2
 4. **A version family (the first one Ariadne saw move v0 → v1):**
    https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne:family/gno.land/p/g13qmfvtf64l6qr36k3jda7g27pzqerlf7sdx0m2/errand
 5. **Check a package's imports against the registry:**
-   https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne:check/gno.land/p/nt/markdown/sanitize/v0
+   https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne:check/gno.land/p/g13qmfvtf64l6qr36k3jda7g27pzqerlf7sdx0m2/errand/v1
 
 ## What ships
 
@@ -168,22 +168,23 @@ this repo.
   unknown-family), Follow/Unfollow idempotency, Followers pagination,
   and a `TestRenderSample` that dumps every route's Markdown for a
   human eyeball.
-- **Crawler — 15 passing.** `cd crawler && go test ./...`: parseImports
+- **Crawler — 17 passing.** `cd crawler && go test ./...`: parseImports
   (happy + skips + bad syntax), `ParseVersion` parity with the realm
   (same 8 cases), `IsStdlib`, deterministic `hashFiles`, `derivedKind`,
   state round-trip, dry-run recorder, and `syncPackages` behaviour
   (one failure keeps going; a failing package alongside unchanged ones
   is not treated as "all failed"; a permanently failing package is
-  retried only once every N ticks; backoff expires and retries; all-fail
-  returns an error; over-length path skipped; over-import package
-  skipped).
+  retried only once every N ticks; backoff expires and retries; auto-
+  discovers non-stdlib imports not listed by `vm/qpaths`; discovery
+  de-dupes against the main pass and state; all-fail returns an error;
+  over-length path skipped; over-import package skipped).
 - **CLI — 7 passing.** `cd cli && go test ./...`: local-dir read,
   module-path extraction (with trailing-comment handling), version
   parity, GNOHOME override, mod-cache layout, refresh deletes a dir
   and refuses paths outside GNOHOME, refresh prompt rejects an "n"
   answer.
 
-Total: **48 passing**.
+Total: **50 passing**.
 
 ## Scope, limits, roadmap
 
@@ -208,7 +209,8 @@ Total: **48 passing**.
   original deployer needs a tx-indexer (roadmap), not the on-chain VM
   the crawler reads today.
 - The "block" shown for a package is the height at which the crawler
-  first observed it, not its original deploy height.
+  last recorded it, not its original deploy height; it is updated when
+  the package's source hash changes (not every tick).
 - The index is only as current as the crawler's last run; the home
   page shows the "Last synced" height.
 - The graph page draws one hop in each direction; a deeper walk is
