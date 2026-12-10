@@ -168,7 +168,7 @@ this repo.
   unknown-family), Follow/Unfollow idempotency, Followers pagination,
   and a `TestRenderSample` that dumps every route's Markdown for a
   human eyeball.
-- **Crawler — 17 passing.** `cd crawler && go test ./...`: parseImports
+- **Crawler — 18 passing.** `cd crawler && go test ./...`: parseImports
   (happy + skips + bad syntax), `ParseVersion` parity with the realm
   (same 8 cases), `IsStdlib`, deterministic `hashFiles`, `derivedKind`,
   state round-trip, dry-run recorder, and `syncPackages` behaviour
@@ -176,15 +176,17 @@ this repo.
   is not treated as "all failed"; a permanently failing package is
   retried only once every N ticks; backoff expires and retries; auto-
   discovers non-stdlib imports not listed by `vm/qpaths`; discovery
-  de-dupes against the main pass and state; all-fail returns an error;
-  over-length path skipped; over-import package skipped).
+  de-dupes against the main pass and state; incremental state flush
+  every N upserts so a mid-tick kill doesn't lose progress; all-fail
+  returns an error; over-length path skipped; over-import package
+  skipped).
 - **CLI — 7 passing.** `cd cli && go test ./...`: local-dir read,
   module-path extraction (with trailing-comment handling), version
   parity, GNOHOME override, mod-cache layout, refresh deletes a dir
   and refuses paths outside GNOHOME, refresh prompt rejects an "n"
   answer.
 
-Total: **50 passing**.
+Total: **51 passing**.
 
 ## Scope, limits, roadmap
 

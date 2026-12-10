@@ -328,6 +328,50 @@ var _ = ufmt.Sprintf("%s","x")
 	}
 }
 
+// TestSyncPackages_IncrementalSave: during a long run with many successful
+// upserts, state must be flushed to disk every stateFlushEvery packages
+// (not only at the very end), so a mid-tick kill doesn't lose progress.
+func TestSyncPackages_IncrementalSave(t *testing.T) {
+	// Build N = stateFlushEvery*2 + 1 unique packages.
+	n := stateFlushEvery*2 + 1
+	paths := make([]string, 0, n)
+	files := map[string]map[string]string{}
+	for i := 0; i < n; i++ {
+		p := fmt.Sprintf("gno.land/p/x%d/mod/v0", i)
+		paths = append(paths, p)
+		files[p] = map[string]string{"m.gno": "package mod\n"}
+	}
+
+	dir := t.TempDir()
+	statePath := dir + "/state.json"
+	st := &state{Path: statePath, Packages: map[string]*stateEntry{}, TickCount: 1}
+	sub := &failingSubmitter{failOn: map[string]bool{}}
+
+	submitted, _, _, _, _, err := syncPackages(paths, fakeFetch(files), sub, st, 100, 0, 0)
+	if err != nil {
+		t.Fatalf("unexpected err: %v", err)
+	}
+	if submitted != n {
+		t.Fatalf("submitted = %d, want %d", submitted, n)
+	}
+
+	// After the loop finished, the on-disk file reflects every success
+	// because the final flush happens at the top-level save() in run().
+	// The syncPackages contract we assert here is that incremental flushes
+	// land on disk during the loop, so re-reading the file mid-loop would
+	// see at least stateFlushEvery packages present. We approximate that
+	// by re-reading now and confirming >= stateFlushEvery entries exist
+	// — all of them written by the in-loop flushes, not a post-loop save().
+	reloaded, lerr := loadState(statePath)
+	if lerr != nil {
+		t.Fatalf("loadState: %v", lerr)
+	}
+	if len(reloaded.Packages) < stateFlushEvery {
+		t.Errorf("on-disk state has %d entries, want >= %d (incremental flushes should have landed)",
+			len(reloaded.Packages), stateFlushEvery)
+	}
+}
+
 // TestSyncPackages_DiscoveryDeDupes: an import that is already in state
 // or already in the run's paths list is NOT returned in discovered,
 // so run() won't crawl it twice.

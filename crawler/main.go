@@ -51,6 +51,13 @@ const (
 // successful run resets the counter.
 const failureBackoffTicks = 6
 
+// During a long catch-up tick (hundreds of upserts), st.save() runs
+// every N successful upserts. If the container is killed mid-loop (OOM,
+// shepherd stop on low balance, chain glitch), whatever succeeded up
+// to the most recent flush is still on disk and will be skipped next
+// tick instead of re-paid. save() is atomic (write to .tmp + rename).
+const stateFlushEvery = 10
+
 func main() {
 	flag.Parse()
 	if *flagInterval <= 0 {
@@ -293,6 +300,13 @@ func syncPackages(
 		}
 		st.Packages[p] = &stateEntry{Hash: hash, Block: height}
 		submitted++
+		// Incremental flush so progress survives a mid-tick kill.
+		// Cheap for small state files and atomic (tmp + rename).
+		if stateFlushEvery > 0 && submitted%stateFlushEvery == 0 {
+			if saveErr := st.save(); saveErr != nil {
+				log.Printf("incremental state save failed: %v", saveErr)
+			}
+		}
 	}
 
 	if submitted == 0 && unchanged == 0 && failed > 0 {
