@@ -56,7 +56,7 @@ Everything below runs against the deployed instance on Onyx testnet.
   [`gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne`](https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne)
   (deployed at block 1,677,137, tx `Z/Wp4UvBGZUewPO7AqjET3VQdRx84GS1d17aUGKR0Mw=`).
 - **Docs page:** https://ariadne.verdiktlabs.site/docs.html
-- **Demo video:** _(fill in before submission)_
+- **Demo video:** https://youtu.be/4qOlho0norw
 - **Decisions log:** `docs/DECISIONS.md`
 - **VPS runbook:** `docs/VPS.md`
 
