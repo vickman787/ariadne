@@ -15,14 +15,17 @@ import (
 // a package whose hash has not changed skips the Upsert transaction,
 // so re-running against a fully synced chain is cheap.
 type state struct {
-	LastSyncedBlock int64                   `json:"lastSyncedBlock"`
-	Packages        map[string]*stateEntry  `json:"packages"`
-	Path            string                  `json:"-"`
+	LastSyncedBlock int64                  `json:"lastSyncedBlock"`
+	TickCount       int64                  `json:"tickCount"`
+	Packages        map[string]*stateEntry `json:"packages"`
+	Path            string                 `json:"-"`
 }
 
 type stateEntry struct {
-	Hash  string `json:"hash"`  // sha256 of the canonicalised source
-	Block int64  `json:"block"` // block observed at
+	Hash         string `json:"hash"`                   // sha256 of the canonicalised source
+	Block        int64  `json:"block"`                  // block observed at
+	Failures     int    `json:"failures,omitempty"`     // consecutive failed upserts for this hash
+	LastFailTick int64  `json:"lastFailTick,omitempty"` // state.TickCount when the last failure happened
 }
 
 func loadState(path string) (*state, error) {

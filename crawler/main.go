@@ -44,6 +44,12 @@ const (
 	maxImportsLocal        = 64
 )
 
+// A package whose Upsert fails is retried only every failureBackoffTicks
+// ticks (while the source hash is unchanged). This stops one permanently
+// broken package from burning gas on every tick. The hash changing or a
+// successful run resets the counter.
+const failureBackoffTicks = 6
+
 func main() {
 	flag.Parse()
 	if *flagInterval <= 0 {
@@ -104,27 +110,39 @@ func run() error {
 	fetch := func(path string) (map[string]string, error) {
 		return fetchPackageFiles(cli, path)
 	}
-	submitted, skipped, failed, err := syncPackages(paths, fetch, sub, st, height, *flagLimit, *flagFromBlock)
+	st.TickCount++
+	submitted, unchanged, skipped, failed, err := syncPackages(paths, fetch, sub, st, height, *flagLimit, *flagFromBlock)
 	if err != nil {
 		return err
 	}
 
 	st.LastSyncedBlock = height
-	if err := sub.SetSyncedBlock(height); err != nil {
-		return fmt.Errorf("SetSyncedBlock: %w", err)
+	// Save state BEFORE touching SetSyncedBlock: if that on-chain call
+	// fails (gas, not-indexer, RPC flake), the local checkpoint still
+	// records which packages we successfully upserted, so the next tick
+	// doesn't re-submit every package and burn gas.
+	if saveErr := st.save(); saveErr != nil {
+		log.Printf("state save failed: %v", saveErr)
 	}
-	if err := st.save(); err != nil {
-		return fmt.Errorf("state save: %w", err)
+	syncedBlockOK := true
+	if setErr := sub.SetSyncedBlock(height); setErr != nil {
+		// Log and continue — we do NOT want a SetSyncedBlock error to
+		// abort the run, because the state is already saved and the
+		// realm's "Last synced" is best-effort.
+		log.Printf("SetSyncedBlock failed: %v", setErr)
+		syncedBlockOK = false
 	}
 
-	log.Printf("submitted=%d skipped=%d failed=%d state=%s", submitted, skipped, failed, st.Path)
+	log.Printf("submitted=%d unchanged=%d skipped=%d failed=%d synced=%v state=%s",
+		submitted, unchanged, skipped, failed, syncedBlockOK, st.Path)
 	if dry != nil {
 		fmt.Fprint(os.Stdout, dry.String())
 	}
 	if *flagHealthz != "" {
 		if err := os.MkdirAll(filepath.Dir(*flagHealthz), 0o755); err == nil {
 			_ = os.WriteFile(*flagHealthz,
-				[]byte(fmt.Sprintf("ok block=%d submitted=%d skipped=%d failed=%d\n", height, submitted, skipped, failed)),
+				[]byte(fmt.Sprintf("ok block=%d submitted=%d unchanged=%d skipped=%d failed=%d synced=%v\n",
+					height, submitted, unchanged, skipped, failed, syncedBlockOK)),
 				0o644)
 		}
 	}
@@ -136,11 +154,17 @@ func run() error {
 //
 // Resilience rules:
 //   - A single failed Upsert does not abort the run; it is logged, counted
-//     and the loop continues. The package is NOT written to state, so it
-//     is retried on the next tick.
-//   - If every attempted Upsert fails (nothing submitted, nothing skipped
-//     by validation), that is almost always a config problem and returns
-//     an error so SetSyncedBlock is NOT called on a dead chain.
+//     and the loop continues. The failure is recorded in state with a
+//     retry-tick counter so a permanently broken package is retried only
+//     once every failureBackoffTicks (while its source hash is unchanged).
+//   - "unchanged" (hash matches a successful prior upsert) is counted
+//     separately from "skipped" (validation / fetch / backoff skips), so a
+//     steady-state tick where nothing has changed does NOT look like "all
+//     failed" even if a few known-bad packages are deferred by backoff.
+//   - The run only returns an error when submitted==0 && unchanged==0 &&
+//     failed>0: that pattern means every attempted Upsert failed and there
+//     is no healthy baseline — almost always a config problem (wrong
+//     -remote, wrong -chain-id, key isn't the indexer).
 func syncPackages(
 	paths []string,
 	fetch func(path string) (map[string]string, error),
@@ -149,7 +173,7 @@ func syncPackages(
 	height int64,
 	limit int,
 	fromBlock int64,
-) (submitted, skipped, failed int, err error) {
+) (submitted, unchanged, skipped, failed int, err error) {
 	for i, p := range paths {
 		if limit > 0 && i >= limit {
 			break
@@ -174,8 +198,20 @@ func syncPackages(
 		hash := hashFiles(files)
 		prev, seen := st.Packages[p]
 		if seen && prev.Hash == hash {
-			skipped++
-			continue
+			// Known-good and unchanged — nothing to do.
+			if prev.Failures == 0 {
+				unchanged++
+				continue
+			}
+			// Known-bad with the SAME hash — back off. Retry only once
+			// every failureBackoffTicks (about once an hour at 10 min
+			// ticks). Still counted as "unchanged" so the run doesn't
+			// look like "all failed".
+			if st.TickCount-prev.LastFailTick < failureBackoffTicks {
+				unchanged++
+				continue
+			}
+			// else fall through and retry it.
 		}
 
 		imports, perr := parseImports(files)
@@ -199,14 +235,25 @@ func syncPackages(
 		if uerr := sub.Upsert(p, derivedKind(p), strings.Join(imports, ","), deployer, height); uerr != nil {
 			log.Printf("upsert failed %s: %v", p, uerr)
 			failed++
+			// Remember the failure so backoff kicks in on the next tick.
+			// Hash is stored so a code change (new hash) retries immediately.
+			entry := prev
+			if entry == nil {
+				entry = &stateEntry{}
+			}
+			entry.Hash = hash
+			entry.Block = height
+			entry.Failures++
+			entry.LastFailTick = st.TickCount
+			st.Packages[p] = entry
 			continue
 		}
 		st.Packages[p] = &stateEntry{Hash: hash, Block: height}
 		submitted++
 	}
 
-	if submitted == 0 && failed > 0 {
-		err = fmt.Errorf("all %d upserts failed: check -remote, -chain-id and that the key is the realm's indexer", failed)
+	if submitted == 0 && unchanged == 0 && failed > 0 {
+		err = fmt.Errorf("all %d upserts failed and no package was in a known-good state: check -remote, -chain-id and that the key is the realm's indexer", failed)
 	}
 	return
 }
