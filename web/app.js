@@ -131,6 +131,52 @@ export function isStdlib(imp) {
   return !first.includes('.');
 }
 
+// fetchSuggestionIndex pulls a de-duplicated list of indexed package
+// paths from the realm. There is no AllPackages() so we union two cheap
+// reads: MostImported (everything someone imports) and NewVersions
+// (each family's latest member). Covers virtually every indexed path.
+// Cached in memory for the life of the page.
+let _suggestionIndex = null;
+let _suggestionInFlight = null;
+export async function fetchSuggestionIndex() {
+  if (_suggestionIndex) return _suggestionIndex;
+  if (_suggestionInFlight) return _suggestionInFlight;
+  _suggestionInFlight = (async () => {
+    const [mi, nv] = await Promise.all([
+      qEvalJSON('MostImported(500)').catch(() => []),
+      qEvalJSON('NewVersions(500)').catch(() => []),
+    ]);
+    const set = new Set();
+    for (const r of (mi || [])) {
+      if (r?.path && !isStdlib(r.path)) set.add(r.path);
+    }
+    for (const r of (nv || [])) {
+      // NewVersions rows carry {family, to}: the latest member path is
+      // family + "/v" + to.
+      if (r?.family) set.add(`${r.family}/v${r.to ?? 0}`);
+    }
+    _suggestionIndex = [...set].sort();
+    return _suggestionIndex;
+  })();
+  return _suggestionInFlight;
+}
+
+// filterSuggestions returns up to `limit` paths that contain `q`
+// (case-insensitive). Exact-prefix matches rank above substring hits.
+export function filterSuggestions(paths, q, limit = 8) {
+  const needle = (q || '').trim().toLowerCase();
+  if (!needle) return [];
+  const prefix = [];
+  const sub = [];
+  for (const p of paths) {
+    const lc = p.toLowerCase();
+    if (lc.startsWith(needle)) prefix.push(p);
+    else if (lc.includes(needle)) sub.push(p);
+    if (prefix.length + sub.length >= limit * 3) break;
+  }
+  return [...prefix, ...sub].slice(0, limit);
+}
+
 export function getQueryParam(name) {
   return new URLSearchParams(window.location.search).get(name);
 }

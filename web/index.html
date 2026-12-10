@@ -20,8 +20,9 @@
         <h1>Follow every import back to its root.</h1>
         <p class="lead">Ariadne maps what each realm and package imports, who imports it, and when a newer version ships, so you can upgrade before something breaks.</p>
         <form class="search-row" id="search">
-          <input class="input" id="q" placeholder="gno.land/p/nt/avl" autocomplete="off" />
+          <input class="input" id="q" placeholder="type to search indexed packages…" autocomplete="off" />
           <button class="btn" type="submit">Search</button>
+          <div class="suggest" id="suggest" role="listbox"></div>
         </form>
         <div class="chips-row">
           <span class="try">Try</span>
@@ -70,14 +71,84 @@
   </main>
 
   <script type="module">
-    import { qEvalJSON, renderHeader, fmtNumber, esc, isStdlib } from './app.js';
+    import { qEvalJSON, renderHeader, fmtNumber, esc, isStdlib,
+             fetchSuggestionIndex, filterSuggestions } from './app.js';
 
     renderHeader('Explore');
 
-    document.getElementById('search').addEventListener('submit', (e) => {
+    // --- Search with client-side autocomplete ---------------------------
+    const form  = document.getElementById('search');
+    const input = document.getElementById('q');
+    const panel = document.getElementById('suggest');
+    let indexPaths = [];
+    let suggestions = [];
+    let activeIdx = -1;
+
+    // Preload the suggestion index in the background — one shot per page.
+    fetchSuggestionIndex().then(p => { indexPaths = p; }).catch(() => {});
+
+    function go(path) {
+      if (!path) return;
+      location.href = `package.html?path=${encodeURIComponent(path)}`;
+    }
+
+    function render() {
+      if (!suggestions.length) {
+        if (input.value.trim() && indexPaths.length) {
+          panel.innerHTML = '<div class="suggest-empty">No indexed package matches — press Enter to try anyway.</div>';
+          panel.classList.add('open');
+        } else {
+          panel.classList.remove('open');
+          panel.innerHTML = '';
+        }
+        return;
+      }
+      panel.innerHTML = suggestions.map((s, i) =>
+        `<div class="suggest-item${i === activeIdx ? ' active' : ''}" role="option" data-i="${i}">${esc(s)}</div>`
+      ).join('');
+      panel.classList.add('open');
+      panel.querySelectorAll('.suggest-item').forEach(el => {
+        el.addEventListener('mousedown', (e) => {
+          e.preventDefault(); // keep input focused so the click wins over blur
+          go(suggestions[+el.dataset.i]);
+        });
+      });
+    }
+
+    input.addEventListener('input', () => {
+      suggestions = filterSuggestions(indexPaths, input.value, 8);
+      activeIdx = suggestions.length ? 0 : -1;
+      render();
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (!panel.classList.contains('open') || !suggestions.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIdx = (activeIdx + 1) % suggestions.length;
+        render();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIdx = (activeIdx - 1 + suggestions.length) % suggestions.length;
+        render();
+      } else if (e.key === 'Escape') {
+        panel.classList.remove('open');
+      }
+    });
+
+    input.addEventListener('blur', () => {
+      // Let a click on a suggestion fire before we close.
+      setTimeout(() => panel.classList.remove('open'), 120);
+    });
+
+    form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const v = document.getElementById('q').value.trim();
-      if (v) location.href = `package.html?path=${encodeURIComponent(v)}`;
+      // If the user highlighted a suggestion with arrows, use it; else
+      // use the top match if any; else fall back to the raw input.
+      if (activeIdx >= 0 && suggestions[activeIdx]) return go(suggestions[activeIdx]);
+      if (suggestions[0]) return go(suggestions[0]);
+      const v = input.value.trim();
+      if (v) go(v);
     });
 
     async function loadStats() {
