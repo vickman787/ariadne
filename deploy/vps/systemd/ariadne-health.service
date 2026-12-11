@@ -1,0 +1,10 @@
+[Unit]
+Description=Ariadne daily health probe — logs chain head, last synced block, gap, indexer balance.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/ariadne-health
+ExecStart=/usr/local/bin/ariadne-health.sh
+Nice=10

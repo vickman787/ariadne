@@ -30,6 +30,8 @@ Everything below runs against the deployed instance on Onyx testnet.
 
 1. **Web app:** https://ariadne.verdiktlabs.site
    Stats, new versions, most imported, package pages, graph, watchlist.
+   (The web app's "Most imported" hides the standard library; the realm
+   page below counts it too.)
 2. **Realm on Onyx (gnoweb):**
    https://onyx.testnets.gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne
 3. **A package page on chain:**
@@ -210,9 +212,11 @@ Total: **51 passing**.
 - The deployer field on each package is blank. Finding a package's
   original deployer needs a tx-indexer (roadmap), not the on-chain VM
   the crawler reads today.
-- The "block" shown for a package is the height at which the crawler
-  last recorded it, not its original deploy height; it is updated when
-  the package's source hash changes (not every tick).
+- "Seen at block" is the height at which the crawler last recorded
+  a package, not its original deploy height; during catch-up the same
+  number appears on everything it indexes in that run. It is updated
+  when the package's source hash changes (not every tick). A real
+  publish-height lookup needs a tx-indexer; roadmap.
 - The index is only as current as the crawler's last run; the home
   page shows the "Last synced" height.
 - The graph page draws one hop in each direction; a deeper walk is

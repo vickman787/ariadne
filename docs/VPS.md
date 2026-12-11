@@ -152,6 +152,28 @@ this file as `/healthz` over HTTPS (see
 `deploy/vps/Caddyfile.snippet`). For milestone 4 the file is read
 directly on the host.
 
+### 9. Daily health probe
+
+A systemd timer reports chain head, `LastSyncedBlock`, gap and indexer
+balance once a day:
+
+```
+sudo install -m 755 deploy/vps/systemd/ariadne-health.sh /usr/local/bin/ariadne-health.sh
+sudo install -m 644 deploy/vps/systemd/ariadne-health.service /etc/systemd/system/
+sudo install -m 644 deploy/vps/systemd/ariadne-health.timer /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now ariadne-health.timer
+```
+
+Writes one line per run to `/opt/ariadne/data/health.log`:
+
+```
+[2026-12-11T17:10:21Z] WARN tip=1786706 synced=1786481 gap=225 balance=2188400ugnot affordable_upserts=1 — balance covers 1 upserts <50
+```
+
+Logs `WARN` when the gap is over 500 blocks or the indexer can cover
+fewer than 50 upserts. Set `TELEGRAM_TOKEN` / `TELEGRAM_CHAT` in
+`/etc/default/ariadne-health` to also get a Telegram message on WARN.
+
 ## Troubleshooting
 
 - **`ariadne: not indexer`** — step 5 wasn't run, or `ARIADNE_REALM`

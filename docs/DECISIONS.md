@@ -3,6 +3,29 @@
 A running log of choices made while building Ariadne and what motivated them.
 Each entry has a date, a decision, and the alternative(s) considered.
 
+## 2026-12-11 — Known limits of the deployed realm version
+
+The realm at `gno.land/r/g177z3rnj4p6kch7vlc4ea6z2ny2qj8yu5e04uzg/ariadne`
+is immutable; a change means a new realm path and a full re-index. The
+items below are therefore patched in the web app for the hackathon and
+scheduled for the next realm version.
+
+- **"Most imported" counts stdlib.** The realm's `collectMostImported`
+  walks every import edge, including standard-library paths (`strings`,
+  `strconv`, `errors`, …). The web app filters these client-side with
+  `isStdlib`, so the two surfaces disagree. Fix for next realm version:
+  skip `isStdlib(path)` inside `collectMostImported`.
+- **Check view counts stdlib in "imports behind".** A `check/<path>`
+  route reports `N of M imports behind` where M includes stdlib
+  imports that the registry does not track and that cannot be behind
+  by construction. Fix: split the count into
+  `N of (M − stdlib) gno.land imports behind · stdlib skipped`.
+- **"Block" is seen-at, not published-at.** `Upsert` is called with
+  the crawler's current chain height, so every package indexed during
+  a catch-up run shares the same block number. A real publish-height
+  lookup needs a tx-indexer (`MsgAddPackage` for that path); the web
+  app relabels the column as "Seen at block" in the meantime.
+
 ## 2026-12-06 — Project bootstrap
 
 - **Hackathon:** Gnome Tavern Hackathon (Gno.land x DoraHacks).

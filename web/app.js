@@ -1,24 +1,38 @@
 // Shared RPC + helper layer for every page. Only runtime dependency
 // is Adena (injected by its browser extension on the window); all
 // data fetches go through the Tendermint JSON-RPC abci_query endpoint.
-import { RPC_ENDPOINT, REALM, CHAIN_ID } from './config.js';
+import { RPC_ENDPOINT, RPC_FALLBACKS, REALM, CHAIN_ID } from './config.js';
 
 let reqId = 0;
+// Endpoints are tried in order; a working mirror stays sticky for the
+// rest of the session so we don't ping a dead primary on every request.
+const ENDPOINTS = [RPC_ENDPOINT, ...(RPC_FALLBACKS || [])];
+let activeIdx = 0;
 
-// rpc posts a JSON-RPC 2.0 request to the Tendermint endpoint. The
-// Tendermint proxy allows CORS; same-origin via the shared Caddy on
-// the VPS also works.
+// rpc posts a JSON-RPC 2.0 request to the Tendermint endpoint. On any
+// network / HTTP failure it walks RPC_FALLBACKS before giving up.
 async function rpc(method, params) {
   reqId += 1;
-  const r = await fetch(RPC_ENDPOINT, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ jsonrpc: '2.0', id: reqId, method, params }),
-  });
-  if (!r.ok) throw new Error(`rpc http ${r.status}`);
-  const body = await r.json();
-  if (body.error) throw new Error(`rpc: ${body.error.message || body.error.code}`);
-  return body.result;
+  const body = JSON.stringify({ jsonrpc: '2.0', id: reqId, method, params });
+  let lastErr;
+  for (let hop = 0; hop < ENDPOINTS.length; hop++) {
+    const idx = (activeIdx + hop) % ENDPOINTS.length;
+    try {
+      const r = await fetch(ENDPOINTS[idx], {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+      if (!r.ok) throw new Error(`rpc http ${r.status}`);
+      const parsed = await r.json();
+      if (parsed.error) throw new Error(`rpc: ${parsed.error.message || parsed.error.code}`);
+      activeIdx = idx;
+      return parsed.result;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  throw lastErr || new Error('rpc: all endpoints failed');
 }
 
 // abciQuery wraps rpc('abci_query', ...) for the vm/* reads.

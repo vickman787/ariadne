@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily Ariadne health probe
+
+[Timer]
+# Daily at 06:00 UTC, with up to 15 min jitter so we don't hammer the
+# RPC on the hour.
+OnCalendar=*-*-* 06:00:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

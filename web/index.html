@@ -44,6 +44,7 @@
       <div class="cards-2">
         <section class="card">
           <h2>New versions</h2>
+          <p class="muted" style="margin:-4px 0 12px;font-size:13px">Block where Ariadne first saw the version.</p>
           <div id="nv"><span class="spinner"></span> <span class="muted">loading…</span></div>
         </section>
         <section class="card">
@@ -166,7 +167,7 @@
       if (!rows.length) { el.innerHTML = '<p class="empty">Nothing yet.</p>'; return; }
       el.innerHTML = `
         <div class="table-wrap"><table>
-          <thead><tr><th>Family</th><th>From → To</th><th>Dependents</th><th>Block</th></tr></thead>
+          <thead><tr><th>Family</th><th>From → To</th><th>Dependents</th><th>Seen at block</th></tr></thead>
           <tbody>${rows.map(r => `
             <tr>
               <td><a class="mono" href="package.html?path=${esc(r.family)}/v${r.to}">${esc(r.family)}</a></td>

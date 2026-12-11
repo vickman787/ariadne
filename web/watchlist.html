@@ -98,7 +98,7 @@
         if (!data?.items?.length) { el.innerHTML = '<p class="empty">You are not following anything yet.</p>'; return; }
         el.innerHTML = `
           <div class="table-wrap"><table>
-            <thead><tr><th>Family</th><th>Latest</th><th>Block</th><th></th></tr></thead>
+            <thead><tr><th>Family</th><th>Latest</th><th>Seen at block</th><th></th></tr></thead>
             <tbody>${data.items.map(it => `
               <tr>
                 <td><a class="mono" href="package.html?path=${esc(it.family)}/v${it.latest}">${esc(it.family)}</a></td>

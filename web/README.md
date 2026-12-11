@@ -10,7 +10,7 @@ Edit `config.js`:
 
 ```js
 export const RPC_ENDPOINT = 'https://onyx.rpc.onbloc.xyz:443';
-// (alternative: 'https://rpc.onyx.testnets.gno.land:443' — same chain_id onyx-1)
+export const RPC_FALLBACKS = ['https://rpc.onyx.testnets.gno.land:443'];
 export const REALM = 'gno.land/r/<deployer>/ariadne';
 export const CHAIN_ID = 'onyx-1';
 ```
